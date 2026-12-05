@@ -1,0 +1,17 @@
+{
+  "name": "kanjie",
+  "private": true,
+  "version": "0.1.0",
+  "workspaces": ["apps/*", "packages/*"],
+  "scripts": {
+    "dev": "node dev.mjs",
+    "build": "npm run build --workspace @kanjie/web && npm run build --workspace @kanjie/server",
+    "typecheck": "npm run typecheck --workspaces --if-present"
+  },
+  "devDependencies": {
+    "typescript": "7.0.2"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  }
+}
