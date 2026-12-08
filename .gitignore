@@ -6,8 +6,10 @@ build/
 npm-debug.log*
 .env
 .env.local
-data/*.db
-data/*.db-*
+**/data/*.db
+**/data/*.db-*
 .DS_Store
 *.tsbuildinfo
 .screenshots/
+data/media/
+data/*.settings.json

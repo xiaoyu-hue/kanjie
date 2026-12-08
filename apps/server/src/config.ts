@@ -15,7 +15,8 @@ function readInt(value: string | undefined, fallback: number): number {
 
 /** 单一配置出口：所有环境变量在此读取与校验，其他模块不得直接读 process.env。 */
 export function loadConfig(): AppConfig {
-  const rootDir = path.resolve(import.meta.dirname, '../..');
+  // 源码位于 apps/server/src，向上三级到仓库根（data/ 与文档都在此）
+  const rootDir = path.resolve(import.meta.dirname, '../../..');
   return {
     port: readInt(process.env.PORT, 3000),
     host: process.env.HOST ?? '127.0.0.1',
