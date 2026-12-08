@@ -36,16 +36,6 @@ npm run build       # 前端产物 + 后端类型检查
 npm run dev         # 同时启动前后端
 ```
 
-## 推送到 GitHub（本环境注意事项）
-
-本沙箱出口有 zeroproxy 透明层，对 HTTP/2 的 git 写请求（`git-receive-pack`）会返回 502。推送需强制 HTTP/1.1，并用一次性带 token 的 URL（token 不落盘）：
-
-```bash
-git -c http.version=HTTP/1.1 push "https://<TOKEN>@github.com/xiaoyu-hue/kanjie.git" HEAD:main
-```
-
-同时需保证 `/etc/hosts` 与 `~/.user_hosts` 指向 GitHub 真实 IP（`140.82.113.4`，DNS 默认解析到腾讯云 IP 会 502）。推送后建议撤销所用 token。
-
 ## 版本约定
 
 所有依赖版本以 `docs/02-系统架构设计.md` 第 2 节为准，安装后由 `package-lock.json` 锁定，禁止自动升级。
