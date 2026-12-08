@@ -1,3 +1,7 @@
+// Copyright (C) 2026 xiaoyu-hue
+// SPDX-License-Identifier: GPL-3.0-or-later
+// 完整许可见项目根目录 LICENSE。
+
 import type { FastifyInstance } from 'fastify';
 
 /** 文档05错误码表。业务层抛 ApiError，统一在此转换为 {code,message,data}。 */

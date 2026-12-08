@@ -1,3 +1,9 @@
+/*
+ * Copyright (C) 2026 xiaoyu-hue
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ * 完整许可见项目根目录 LICENSE。
+ */
+
 /**
  * 看界主题变量 —— OKLCH（感知均匀色彩，保证浅/深两套观感一致）。
  * 强调色：琥珀金（同色相，深浅只改明度）。预览可用 [data-accent="crimson"] 切换深红对比。

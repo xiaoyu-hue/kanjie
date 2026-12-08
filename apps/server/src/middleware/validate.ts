@@ -1,3 +1,7 @@
+// Copyright (C) 2026 xiaoyu-hue
+// SPDX-License-Identifier: GPL-3.0-or-later
+// 完整许可见项目根目录 LICENSE。
+
 import { errors } from './error.js';
 
 /** 解析正整数 id，失败抛 40002。 */

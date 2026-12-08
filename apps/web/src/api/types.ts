@@ -1,3 +1,7 @@
+// Copyright (C) 2026 xiaoyu-hue
+// SPDX-License-Identifier: GPL-3.0-or-later
+// 完整许可见项目根目录 LICENSE。
+
 /** 前后端 API 契约类型（对应 docs/05-API接口设计.md）。 */
 
 export interface ApiEnvelope<T> {

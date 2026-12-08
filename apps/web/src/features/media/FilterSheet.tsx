@@ -1,3 +1,7 @@
+// Copyright (C) 2026 xiaoyu-hue
+// SPDX-License-Identifier: GPL-3.0-or-later
+// 完整许可见项目根目录 LICENSE。
+
 import { X } from 'lucide-react';
 import { useEffect } from 'react';
 import { LiquidGlass } from '@/features/glass/LiquidGlass';

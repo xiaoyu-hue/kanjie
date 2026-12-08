@@ -1,3 +1,7 @@
+// Copyright (C) 2026 xiaoyu-hue
+// SPDX-License-Identifier: GPL-3.0-or-later
+// 完整许可见项目根目录 LICENSE。
+
 import fs from 'node:fs';
 import path from 'node:path';
 import { getDb, type DB } from '../db/index.js';

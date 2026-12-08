@@ -1,3 +1,7 @@
+// Copyright (C) 2026 xiaoyu-hue
+// SPDX-License-Identifier: GPL-3.0-or-later
+// 完整许可见项目根目录 LICENSE。
+
 import path from 'node:path';
 
 /** 客户端传入的相对路径校验：拒绝绝对路径、空段、以及任何 .. 穿越（含 Windows 分隔符与编码形式）。 */

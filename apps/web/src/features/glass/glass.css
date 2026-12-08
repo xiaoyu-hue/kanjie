@@ -1,3 +1,9 @@
+/*
+ * Copyright (C) 2026 xiaoyu-hue
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ * 完整许可见项目根目录 LICENSE。
+ */
+
 /* 液态玻璃样式：材质只在此定义。折射/色散用 SVG 滤镜，降级用普通毛玻璃。 */
 
 .kj-glass {

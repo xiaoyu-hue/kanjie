@@ -1,3 +1,9 @@
+/*
+ * Copyright (C) 2026 xiaoyu-hue
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ * 完整许可见项目根目录 LICENSE。
+ */
+
 /* 全局顶栏：固定、避让刘海。玻璃材质由 LiquidGlass 提供，这里只管布局。 */
 
 .kj-header {

@@ -1,3 +1,7 @@
+// Copyright (C) 2026 xiaoyu-hue
+// SPDX-License-Identifier: GPL-3.0-or-later
+// 完整许可见项目根目录 LICENSE。
+
 /**
  * 液态玻璃折射的位移贴图生成器。
  * 参考 0kzh/glisse（MIT）的核心原理并按本项目需要精简：

@@ -1,3 +1,7 @@
+-- Copyright (C) 2026 xiaoyu-hue
+-- SPDX-License-Identifier: GPL-3.0-or-later
+-- 完整许可见项目根目录 LICENSE。
+
 -- 看界 V1 初始表结构，对应 docs/04-数据库设计.md
 -- 全部写操作走参数化查询；本文件仅建表与预置数据，无运行时 ALTER。
 

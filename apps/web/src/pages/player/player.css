@@ -1,3 +1,9 @@
+/*
+ * Copyright (C) 2026 xiaoyu-hue
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ * 完整许可见项目根目录 LICENSE。
+ */
+
 /* 播放器专属样式。覆盖 pages.css 里的旧版外壳；子树在 theme.css 已强制 color-scheme: dark。 */
 
 .kj-player {

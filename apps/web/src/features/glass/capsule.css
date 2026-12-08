@@ -1,3 +1,9 @@
+/*
+ * Copyright (C) 2026 xiaoyu-hue
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ * 完整许可见项目根目录 LICENSE。
+ */
+
 /* 可拖动胶囊的交互层。材质由 LiquidGlass 提供，此处只管拖拽反馈。 */
 @import './glass.css';
 
