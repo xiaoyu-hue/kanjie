@@ -1,0 +1,115 @@
+/* 底部主导航：酷安同款玻璃透镜 + 弹簧指示器。覆盖 app.css 里的旧版 tabbar 规则。 */
+
+.kj-tabbar {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 40;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.kj-tabbar__glass {
+  overflow: visible; /* 让按住时冒出的透镜不被裁切 */
+}
+
+.kj-tabbar__inner {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  height: 56px;
+}
+
+/* 弹簧指示器：宽度=1/4，位移由 Motion 的 x 百分比驱动 */
+.kj-tabbar__indicator {
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  left: 0;
+  width: 25%;
+  border-radius: var(--kj-radius-sm);
+  background: var(--kj-accent-soft);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.kj-tab {
+  position: relative;
+  z-index: 1;
+  min-height: 48px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 4px 2px;
+  border: 0;
+  background: none;
+  color: var(--kj-text-muted);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  cursor: pointer;
+  border-radius: var(--kj-radius-sm);
+  overflow: visible; /* 透镜要溢出到 tab 上方 */
+  -webkit-tap-highlight-color: transparent;
+}
+
+.kj-tab[data-active='true'] {
+  color: var(--kj-accent);
+  font-weight: 600;
+}
+
+.kj-tab:focus-visible {
+  outline: 2px solid var(--kj-accent);
+  outline-offset: -2px;
+}
+
+.kj-tab__icon {
+  display: inline-flex;
+}
+
+/* ---------- 按住冒出的玻璃透镜 ---------- */
+.kj-tabbar__lens {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  margin-left: -27px;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  z-index: 10;
+  pointer-events: none;
+  display: grid;
+  place-items: center;
+}
+
+/* 彩边：极低色度的 conic 高光环，模拟克制色散（避免彩虹圈的廉价感） */
+.kj-tabbar__lens-rim {
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  background: conic-gradient(
+    from 210deg,
+    oklch(0.92 0.045 30 / 0.7),
+    oklch(0.95 0.04 95 / 0.65),
+    oklch(0.92 0.035 165 / 0.7),
+    oklch(0.9 0.045 250 / 0.65),
+    oklch(0.92 0.045 30 / 0.7)
+  );
+  z-index: 0;
+}
+
+.kj-tabbar__lens-glass {
+  position: relative;
+  z-index: 1;
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  color: var(--kj-accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kj-tabbar__indicator,
+  .kj-tab__icon {
+    transition: none;
+  }
+}

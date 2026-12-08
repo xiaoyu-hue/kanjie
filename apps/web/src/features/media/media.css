@@ -1,0 +1,300 @@
+/* 影片卡片与货架。封面低饱和纯色，避免大面积渐变与荧光色。 */
+
+.kj-card {
+  position: relative;
+  border: 0;
+  padding: 0;
+  background: none;
+  cursor: pointer;
+  flex: none;
+  text-align: left;
+  color: var(--kj-text);
+  transition: transform var(--kj-motion-fast) var(--kj-ease);
+}
+
+.kj-card:focus-visible {
+  outline: 2px solid var(--kj-accent);
+  outline-offset: 3px;
+  border-radius: var(--kj-radius-card);
+}
+
+.kj-card__cover {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  overflow: hidden;
+  border-radius: var(--kj-radius-card);
+  padding: var(--kj-space-3);
+  /* 顶部一条极淡高光，非彩色渐变 */
+  background-image: linear-gradient(180deg, oklch(1 0 0 / 0.1), oklch(0 0 0 / 0.15));
+  background-blend-mode: soft-light;
+}
+
+.kj-card--shelf .kj-card__cover {
+  width: 168px;
+  height: 236px;
+}
+
+.kj-card--grid .kj-card__cover {
+  width: 100%;
+  aspect-ratio: 2 / 3;
+}
+
+.kj-card--hero {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.kj-card--hero .kj-card__cover {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+}
+
+.kj-card__title {
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: oklch(0.98 0 0);
+  text-shadow: 0 1px 3px oklch(0 0 0 / 0.4);
+}
+
+.kj-card--hero .kj-card__title {
+  font-size: 2rem;
+}
+
+.kj-card__meta {
+  margin-top: var(--kj-space-1);
+  font-size: 0.75rem;
+  color: oklch(0.98 0 0 / 0.75);
+}
+
+.kj-card__progress {
+  display: block;
+  height: 3px;
+  margin-top: var(--kj-space-2);
+  border-radius: var(--kj-radius-capsule);
+  background: var(--kj-hairline);
+  overflow: hidden;
+}
+
+.kj-card__progress-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--kj-accent);
+}
+
+.kj-card__episode {
+  display: block;
+  margin-top: var(--kj-space-1);
+  font-size: 0.75rem;
+  color: var(--kj-text-muted);
+}
+
+/* 货架 */
+.kj-shelf {
+  margin-bottom: var(--kj-space-8);
+}
+
+.kj-shelf__title {
+  /* 与下方卡片左边缘对齐（卡片在 track 内有 --kj-space-4 的 padding） */
+  margin: 0 0 var(--kj-space-3);
+  padding: 0 var(--kj-space-4);
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--kj-text);
+}
+
+.kj-shelf__track {
+  display: flex;
+  gap: var(--kj-space-3);
+  overflow-x: auto;
+  overscroll-behavior-x: contain; /* 滑到边缘不把动量传给页面 */
+  scroll-snap-type: x proximity;
+  scroll-padding-inline: var(--kj-space-4);
+  padding: 2px var(--kj-space-4) var(--kj-space-3); /* 上下留 2px 给 focus 描边 */
+  scrollbar-width: none;
+}
+
+.kj-shelf__track::-webkit-scrollbar {
+  display: none;
+}
+
+.kj-shelf__track > .kj-card {
+  scroll-snap-align: start;
+}
+
+/* 触屏无 hover 态：卡片靠点击反馈，不用悬停显按钮 */
+@media (hover: hover) {
+  .kj-card:hover .kj-card__cover {
+    transform: translateY(-2px);
+  }
+}
+
+/* ---------- 横向分类 chips ---------- */
+.kj-chips {
+  display: flex;
+  gap: var(--kj-space-2);
+  overflow-x: auto;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+  padding: 2px var(--kj-space-4);
+}
+
+.kj-chips::-webkit-scrollbar {
+  display: none;
+}
+
+.kj-chip {
+  flex: none;
+  min-height: 40px;
+  padding: 0 var(--kj-space-4);
+  border: 1px solid var(--kj-hairline);
+  border-radius: var(--kj-radius-capsule);
+  background: var(--kj-surface);
+  color: var(--kj-text-muted);
+  font-size: 0.875rem;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.kj-chip[data-active='true'] {
+  border-color: var(--kj-accent);
+  background: var(--kj-accent-soft);
+  color: var(--kj-accent);
+  font-weight: 600;
+}
+
+.kj-chip:focus-visible {
+  outline: 2px solid var(--kj-accent);
+  outline-offset: 2px;
+}
+
+/* ---------- 底部分类筛选抽屉 ---------- */
+.kj-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: flex-end;
+}
+
+.kj-sheet__scrim {
+  position: absolute;
+  inset: 0;
+  background: oklch(0 0 0 / 0.45);
+}
+
+.kj-sheet__panel {
+  position: relative;
+  width: 100%;
+  max-height: 75vh;
+  overflow-y: auto;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  animation: kj-sheet-in var(--kj-motion-base) var(--kj-ease);
+}
+
+@keyframes kj-sheet-in {
+  from { transform: translateY(16px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+/* 抽屉内容需要强可读性：玻璃底色调实，避免透出后面的卡片干扰文字。
+   跟随浅色主题（含系统浅色）时用浅底，深色主题时用深底。 */
+.kj-sheet__glass {
+  --kj-glass-bg: oklch(0.98 0.005 80 / 0.94);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .kj-sheet__glass {
+    --kj-glass-bg: oklch(0.2 0.01 60 / 0.96);
+  }
+}
+
+:root[data-theme='dark'] .kj-sheet__glass {
+  --kj-glass-bg: oklch(0.2 0.01 60 / 0.96);
+}
+
+.kj-sheet__inner {
+  padding: var(--kj-space-4);
+}
+
+.kj-sheet__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--kj-space-4);
+}
+
+.kj-sheet__title {
+  margin: 0;
+  font-size: 1.125rem;
+  color: var(--kj-text);
+}
+
+.kj-sheet__close {
+  min-width: 44px;
+  min-height: 44px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: none;
+  color: var(--kj-text);
+  cursor: pointer;
+  border-radius: var(--kj-radius-sm);
+}
+
+.kj-sheet__close:focus-visible {
+  outline: 2px solid var(--kj-accent);
+  outline-offset: 2px;
+}
+
+.kj-sheet__group {
+  margin-bottom: var(--kj-space-4);
+}
+
+.kj-sheet__group-title {
+  margin: 0 0 var(--kj-space-2);
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--kj-text-muted);
+}
+
+.kj-sheet__items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--kj-space-2);
+}
+
+.kj-sheet__item {
+  min-height: 44px;
+  padding: 0 var(--kj-space-4);
+  border: 1px solid var(--kj-hairline);
+  border-radius: var(--kj-radius-card);
+  background: var(--kj-surface);
+  color: var(--kj-text);
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.kj-sheet__item[data-active='true'] {
+  border-color: var(--kj-accent);
+  color: var(--kj-accent);
+  background: var(--kj-accent-soft);
+  font-weight: 600;
+}
+
+.kj-sheet__item:focus-visible {
+  outline: 2px solid var(--kj-accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kj-sheet__panel { animation: none; }
+}

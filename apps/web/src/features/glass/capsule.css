@@ -1,0 +1,40 @@
+/* 可拖动胶囊的交互层。材质由 LiquidGlass 提供，此处只管拖拽反馈。 */
+@import './glass.css';
+
+.kj-capsule {
+  display: inline-flex;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  will-change: transform;
+}
+
+.kj-capsule--dragging {
+  cursor: grabbing;
+  z-index: 50;
+}
+
+.kj-capsule__glass {
+  padding: var(--kj-space-2) var(--kj-space-4);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--kj-space-2);
+  font-size: 0.875rem;
+  color: var(--kj-text);
+  white-space: nowrap;
+}
+
+/* 预览中的初始位置：底部导航上方 */
+.kj-drag-hint {
+  position: fixed;
+  left: var(--kj-space-4);
+  bottom: calc(96px + env(safe-area-inset-bottom));
+  z-index: 30;
+}
+
+/* 键盘可达：焦点清晰可见 */
+.kj-capsule:focus-visible {
+  outline: 2px solid var(--kj-accent);
+  outline-offset: 3px;
+  border-radius: var(--kj-radius-capsule);
+}

@@ -1,0 +1,109 @@
+/**
+ * 看界主题变量 —— OKLCH（感知均匀色彩，保证浅/深两套观感一致）。
+ * 强调色：琥珀金（同色相，深浅只改明度）。预览可用 [data-accent="crimson"] 切换深红对比。
+ * 跟随系统：不设 data-theme 或设为 system 时走媒体查询；light/dark 强制覆盖。
+ */
+
+:root {
+  color-scheme: light dark;
+
+  /* 间距：4px 基准 */
+  --kj-space-1: 4px;
+  --kj-space-2: 8px;
+  --kj-space-3: 12px;
+  --kj-space-4: 16px;
+  --kj-space-6: 24px;
+  --kj-space-8: 32px;
+
+  /* 圆角三级：小控件 / 卡片 / 浮层胶囊。禁止全局拉满 */
+  --kj-radius-sm: 6px;
+  --kj-radius-card: 12px;
+  --kj-radius-capsule: 999px;
+
+  /* 强调色基础色相：琥珀金 */
+  --kj-accent-hue: 72;
+  --kj-accent-chroma: 0.13;
+
+  /* 动效时长：克制 */
+  --kj-motion-fast: 140ms;
+  --kj-motion-base: 240ms;
+  --kj-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ---------- 浅色：暖调浅灰白，非纯白；界面退后，让海报当主角 ---------- */
+:root,
+:root[data-theme='light'] {
+  --kj-bg: oklch(0.965 0.008 80);
+  --kj-surface: oklch(0.99 0.005 80);
+  --kj-surface-2: oklch(0.94 0.008 80);
+  --kj-text: oklch(0.26 0.012 60);
+  --kj-text-muted: oklch(0.52 0.012 65);
+  --kj-hairline: oklch(0.88 0.008 75);
+
+  --kj-accent: oklch(0.62 var(--kj-accent-chroma) var(--kj-accent-hue));
+  --kj-accent-text: oklch(0.99 0.01 80);
+  --kj-accent-soft: oklch(0.62 var(--kj-accent-chroma) var(--kj-accent-hue) / 0.12);
+
+  --kj-glass-bg: oklch(1 0 0 / 0.55);
+  --kj-glass-border: oklch(1 0 0 / 0.75);
+  --kj-glass-shadow: oklch(0.3 0.01 60 / 0.1);
+  --kj-glass-blur: 20px;
+}
+
+/* ---------- 深色：近黑炭黑，非纯黑；电影质感靠层次与边框高光 ---------- */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --kj-bg: oklch(0.16 0.008 60);
+    --kj-surface: oklch(0.21 0.01 60);
+    --kj-surface-2: oklch(0.25 0.01 60);
+    --kj-text: oklch(0.96 0.005 80);
+    --kj-text-muted: oklch(0.68 0.012 70);
+    --kj-hairline: oklch(1 0 0 / 0.1);
+
+    --kj-accent: oklch(0.82 0.14 75);
+    --kj-accent-text: oklch(0.18 0.01 60);
+    --kj-accent-soft: oklch(0.82 0.14 75 / 0.16);
+
+    --kj-glass-bg: oklch(0.32 0.012 60 / 0.42);
+    --kj-glass-border: oklch(1 0 0 / 0.14);
+    --kj-glass-shadow: oklch(0 0 0 / 0.4);
+    --kj-glass-blur: 24px;
+  }
+}
+
+:root[data-theme='dark'] {
+  --kj-bg: oklch(0.16 0.008 60);
+  --kj-surface: oklch(0.21 0.01 60);
+  --kj-surface-2: oklch(0.25 0.01 60);
+  --kj-text: oklch(0.96 0.005 80);
+  --kj-text-muted: oklch(0.68 0.012 70);
+  --kj-hairline: oklch(1 0 0 / 0.1);
+
+  --kj-accent: oklch(0.82 0.14 75);
+  --kj-accent-text: oklch(0.18 0.01 60);
+  --kj-accent-soft: oklch(0.82 0.14 75 / 0.16);
+
+  --kj-glass-bg: oklch(0.32 0.012 60 / 0.42);
+  --kj-glass-border: oklch(1 0 0 / 0.14);
+  --kj-glass-shadow: oklch(0 0 0 / 0.4);
+  --kj-glass-blur: 24px;
+}
+
+/* 强调色对比方案：深红（同色相只改明度，供预览一键对比） */
+:root[data-accent='crimson'] {
+  --kj-accent-hue: 18;
+  --kj-accent-chroma: 0.16;
+}
+
+/* 播放器强制深色：子树级覆盖，与系统主题无关 */
+.kj-player {
+  color-scheme: dark;
+  --kj-bg: oklch(0.13 0.008 60);
+  --kj-surface: oklch(0.18 0.01 60);
+  --kj-text: oklch(0.97 0.005 80);
+  --kj-text-muted: oklch(0.7 0.012 70);
+  --kj-hairline: oklch(1 0 0 / 0.12);
+  --kj-accent: oklch(0.85 0.13 75);
+  --kj-glass-bg: oklch(0.28 0.012 60 / 0.5);
+  --kj-glass-border: oklch(1 0 0 / 0.16);
+}

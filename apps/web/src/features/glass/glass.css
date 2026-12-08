@@ -1,0 +1,56 @@
+/* 液态玻璃样式：材质只在此定义。折射/色散用 SVG 滤镜，降级用普通毛玻璃。 */
+
+.kj-glass {
+  position: relative;
+  isolation: isolate;
+  border-radius: var(--kj-glass-radius, 12px);
+  /* 玻璃层：半透明 + 背景模糊。折射模式下叠加位移滤镜 */
+  background: var(--kj-glass-bg);
+  -webkit-backdrop-filter: blur(var(--kj-glass-blur)) saturate(1.6);
+  backdrop-filter: blur(var(--kj-glass-blur)) saturate(1.6);
+  box-shadow: 0 4px 24px var(--kj-glass-shadow);
+}
+
+.kj-glass--refract {
+  -webkit-backdrop-filter: blur(var(--kj-glass-blur)) saturate(1.6) var(--kj-glass-filter, none);
+  backdrop-filter: blur(var(--kj-glass-blur)) saturate(1.6) var(--kj-glass-filter, none);
+}
+
+.kj-glass--floating {
+  box-shadow: 0 8px 40px var(--kj-glass-shadow), 0 1px 0 var(--kj-glass-border) inset;
+}
+
+/* 极细高光边：深色靠它出质感，浅色靠它显折射 */
+.kj-glass__rim {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border: 0.5px solid var(--kj-glass-border);
+  pointer-events: none;
+  z-index: 2;
+  -webkit-mask: linear-gradient(#000, #000) content-box, linear-gradient(#000, #000);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000, #000) content-box, linear-gradient(#000, #000);
+  mask-composite: exclude;
+  padding: 0.5px;
+}
+
+/* 极淡色调层，避免纯灰玻璃的塑料感 */
+.kj-glass__tint {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(180deg, oklch(1 0 0 / 0.06), oklch(1 0 0 / 0) 60%);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.kj-glass__content {
+  position: relative;
+  z-index: 3;
+}
+
+.kj-glass__defs {
+  position: absolute;
+  pointer-events: none;
+}

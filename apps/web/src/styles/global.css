@@ -1,7 +1,8 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
+@import './theme.css';
 
-@custom-variant dark (&:is(.dark *));
+@custom-variant dark (&:is(.dark *, [data-theme='dark'] *));
 
 /* 跟随系统：原生控件、滚动条、画布随浅/深主题切换，减少首屏主题闪烁 */
 :root {
@@ -130,8 +131,12 @@ body,
   * {
     @apply border-border outline-ring/50;
   }
+  /* 绑定到看界主题变量：浅/深两套随系统或手动设置切换。
+     不使用 shadcn 的 bg-background（那是写死的浅色，深色下会白底白字）。 */
   body {
-    @apply bg-background text-foreground;
+    background: var(--kj-bg);
+    color: var(--kj-text);
+    transition: background-color var(--kj-motion-base) var(--kj-ease);
   }
   html {
     @apply font-sans;
