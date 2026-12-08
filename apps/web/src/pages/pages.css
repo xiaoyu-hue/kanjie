@@ -492,3 +492,109 @@
 .kj-search__results .kj-grid {
   margin-top: var(--kj-space-3);
 }
+
+/* ---------- 设置：强调色 / 玻璃档位 / 片源入口 ---------- */
+.kj-settings__swatch {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 1px solid oklch(1 0 0 / 0.35);
+  box-shadow: 0 0 0 1px oklch(0 0 0 / 0.15);
+}
+
+.kj-settings__hint {
+  margin: -4px 0 var(--kj-space-3);
+  font-size: 0.75rem;
+  color: var(--kj-text-muted);
+}
+
+.kj-settings__glass-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--kj-space-2);
+}
+
+.kj-settings__glass-option {
+  width: 100%;
+  min-height: 64px;
+  display: flex;
+  align-items: center;
+  gap: var(--kj-space-3);
+  padding: var(--kj-space-3);
+  border: 1px solid var(--kj-hairline);
+  border-radius: var(--kj-radius-card);
+  background: var(--kj-surface);
+  color: var(--kj-text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.kj-settings__glass-option[data-active='true'] {
+  border-color: var(--kj-accent);
+  background: var(--kj-accent-soft);
+}
+
+.kj-settings__glass-option:focus-visible {
+  outline: 2px solid var(--kj-accent);
+  outline-offset: 2px;
+}
+
+.kj-settings__glass-icon {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--kj-radius-sm);
+  background: var(--kj-surface-2);
+  color: var(--kj-text-muted);
+}
+
+.kj-settings__glass-option[data-active='true'] .kj-settings__glass-icon {
+  color: var(--kj-accent);
+}
+
+.kj-settings__glass-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.kj-settings__glass-text strong {
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.kj-settings__glass-text small {
+  font-size: 0.75rem;
+  color: var(--kj-text-muted);
+}
+
+.kj-settings__glass-check {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 1.5px solid var(--kj-hairline);
+}
+
+.kj-settings__glass-option[data-active='true'] .kj-settings__glass-check {
+  border: 6px solid var(--kj-accent);
+}
+
+.kj-settings__soon {
+  margin-left: auto;
+  font-size: 0.7rem;
+  color: var(--kj-text-muted);
+}
+
+.kj-profile__row:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+
+.kj-profile__row:disabled .kj-settings__soon {
+  margin-left: auto;
+}

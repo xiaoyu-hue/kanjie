@@ -1,5 +1,7 @@
-import { Moon, Sun, SunMoon } from 'lucide-react';
-import { useTheme, type ThemeMode } from '@/app/ThemeProvider';
+import {
+  ArrowRight, CircleOff, Droplets, Moon, Sparkles, Sun, SunMoon, WandSparkles,
+} from 'lucide-react';
+import { useTheme, type AccentKind, type GlassLevel, type ThemeMode } from '@/app/ThemeProvider';
 import '../pages.css';
 
 const themeOptions: Array<{ value: ThemeMode; label: string; icon: typeof Sun }> = [
@@ -8,9 +10,21 @@ const themeOptions: Array<{ value: ThemeMode; label: string; icon: typeof Sun }>
   { value: 'dark', label: '深色', icon: Moon },
 ];
 
-/** 设置：第 1 步先把主题切换从演示条迁入，第 4 步补强调色与玻璃档位。 */
+const accentOptions: Array<{ value: AccentKind; label: string; swatch: string }> = [
+  { value: 'amber', label: '琥珀金', swatch: 'oklch(0.68 0.14 72)' },
+  { value: 'crimson', label: '深红', swatch: 'oklch(0.62 0.17 18)' },
+];
+
+const glassOptions: Array<{ value: GlassLevel; label: string; desc: string; icon: typeof Droplets }> = [
+  { value: 'off', label: '关闭', desc: '纯色界面，最快响应、省电', icon: CircleOff },
+  { value: 'standard', label: '标准', desc: '轻模糊，日常使用（默认）', icon: Droplets },
+  { value: 'ultra', label: '极致', desc: '折射高光，高性能设备', icon: Sparkles },
+];
+
+/** 设置：主题 / 强调色 / 玻璃档位实时切换；源管理入口占位（P2 接入）。 */
 export function SettingsPage(): React.ReactNode {
-  const { theme, setTheme } = useTheme();
+  const { theme, setTheme, accent, setAccent, glass, setGlass } = useTheme();
+
   return (
     <main className="kj-page">
       <header className="kj-page__header">
@@ -34,6 +48,59 @@ export function SettingsPage(): React.ReactNode {
               </button>
             ))}
           </div>
+        </section>
+
+        <section className="kj-settings__group" aria-label="强调色">
+          <h2 className="kj-settings__label">强调色</h2>
+          <div className="kj-settings__row">
+            {accentOptions.map(({ value, label, swatch }) => (
+              <button
+                type="button"
+                key={value}
+                className="kj-settings__choice"
+                data-active={accent === value}
+                aria-pressed={accent === value}
+                onClick={() => setAccent(value)}
+              >
+                <span className="kj-settings__swatch" style={{ backgroundColor: swatch }} aria-hidden="true" />
+                <span>{label}</span>
+              </button>
+            ))}
+          </div>
+        </section>
+
+        <section className="kj-settings__group" aria-label="玻璃质感">
+          <h2 className="kj-settings__label">玻璃质感</h2>
+          <p className="kj-settings__hint">由你决定，系统不会自动降低效果。</p>
+          <div className="kj-settings__glass-list">
+            {glassOptions.map(({ value, label, desc, icon: Icon }) => (
+              <button
+                type="button"
+                key={value}
+                className="kj-settings__glass-option"
+                data-active={glass === value}
+                aria-pressed={glass === value}
+                onClick={() => setGlass(value)}
+              >
+                <span className="kj-settings__glass-icon" aria-hidden="true"><Icon size={20} /></span>
+                <span className="kj-settings__glass-text">
+                  <strong>{label}</strong>
+                  <small>{desc}</small>
+                </span>
+                <span className="kj-settings__glass-check" aria-hidden="true" />
+              </button>
+            ))}
+          </div>
+        </section>
+
+        <section className="kj-settings__group" aria-label="片源">
+          <h2 className="kj-settings__label">片源</h2>
+          <button type="button" className="kj-profile__row" disabled aria-disabled="true">
+            <WandSparkles size={18} aria-hidden="true" />
+            <span>管理本地目录与外部源</span>
+            <span className="kj-settings__soon">即将开放</span>
+            <ArrowRight size={16} aria-hidden="true" />
+          </button>
         </section>
       </div>
     </main>

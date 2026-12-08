@@ -95,6 +95,37 @@
   --kj-accent-chroma: 0.16;
 }
 
+/* ---------- 玻璃档位（用户自选，系统不自动降级）----------
+ * 放在主题定义之后覆盖。standard 为默认轻模糊；off 关闭毛玻璃改用实色表面；
+ * ultra 提高模糊并由 LiquidGlass 叠加 SVG 折射（性能由用户知情选择）。
+ * --kj-glass-off 供组件判断是否跳过 backdrop-filter。
+ */
+:root {
+  --kj-glass-off: 0;
+}
+
+/* 标准档：轻模糊、关折射，安全默认值 */
+:root[data-glass='standard'] {
+  --kj-glass-blur: 8px;
+}
+
+:root[data-glass='off'] {
+  --kj-glass-blur: 0px;
+  --kj-glass-off: 1;
+}
+
+:root[data-glass='ultra'] {
+  --kj-glass-blur: 20px;
+}
+
+/* 关闭档：玻璃底改为实色表面并彻底关闭背景滤镜，保留极细高光边，保证可读性与最快响应 */
+:root[data-glass='off'] .kj-glass,
+:root[data-glass='off'] .kj-glass--refract {
+  background: var(--kj-surface);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
 /* 播放器强制深色：子树级覆盖，与系统主题无关 */
 .kj-player {
   color-scheme: dark;

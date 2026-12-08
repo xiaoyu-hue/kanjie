@@ -1,7 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import {
   createDisplacementMap,
-  isCompactViewport,
   prefersReducedEffects,
   supportsBackdropRefraction,
 } from './refraction';
@@ -42,15 +41,23 @@ export function LiquidGlass({
   const [shape, setShape] = useState({ w: 0, h: 0 });
   const [mode, setMode] = useState<Mode>('frost');
 
-  // 决定渲染模式：能力检测 + 可访问性 + 视口，随窗口变化重估
+  // 决定渲染模式：由用户选择的玻璃档位主控（off/standard=frost, ultra=refract），
+  // 叠加能力检测与可访问性。系统不自动降级——档位即用户意愿。
+  // 监听 data-glass 属性变化，档位切换时所有玻璃实时重估。
   useEffect(() => {
     const decide = () => {
-      const canRefract = supportsBackdropRefraction() && !prefersReducedEffects() && !isCompactViewport();
-      setMode(canRefract ? 'refract' : 'frost');
+      const level = document.documentElement.getAttribute('data-glass') ?? 'standard';
+      const wantsRefract = level === 'ultra' && supportsBackdropRefraction() && !prefersReducedEffects();
+      setMode(wantsRefract ? 'refract' : 'frost');
     };
     decide();
     window.addEventListener('resize', decide, { passive: true });
-    return () => window.removeEventListener('resize', decide);
+    const observer = new MutationObserver(decide);
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-glass'] });
+    return () => {
+      window.removeEventListener('resize', decide);
+      observer.disconnect();
+    };
   }, []);
 
   // 测量尺寸并生成位移贴图（仅折射模式）
