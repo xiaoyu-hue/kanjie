@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { AppHeader } from '@/components/AppHeader';
 import { BottomNav, type TabName } from '@/components/BottomNav';
-import type { MediaItem } from '@/features/media/mockData';
+import type { MediaItem } from '@/api/types';
 import { HomePage } from '@/pages/home/HomePage';
 import { LibraryPage } from '@/pages/library/LibraryPage';
 import { FollowingPage } from '@/pages/following/FollowingPage';

@@ -8,9 +8,32 @@
 }
 
 /* ---------- 画面与手势层 ---------- */
+/* ArtPlayer 真实解码层：铺满，video 自适应；隐藏它自带的所有控件 UI */
+.kj-player__art {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: oklch(0.08 0 0);
+  pointer-events: none; /* 手势由上层 stage 统一接管 */
+}
+.kj-player__art .artplayer-app,
+.kj-player__art video {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: contain;
+}
+.kj-player__art .art-controlbar,
+.kj-player__art .art-bottom,
+.kj-player__art .art-layer,
+.kj-player__art .art-mask,
+.kj-player__art .art-setting-panel {
+  display: none !important;
+}
+
 .kj-player__stage {
   position: absolute;
   inset: 0;
+  z-index: 1;
   display: block;
   background: none;
   touch-action: none; /* 横滑/竖滑手势不被页面滚动抢走 */

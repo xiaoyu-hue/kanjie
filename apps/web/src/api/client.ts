@@ -1,0 +1,73 @@
+import type { ApiEnvelope } from './types';
+
+const BASE = '/api/v1';
+
+/** API 客户端错误：携带后端业务码，供上层按需处理。 */
+export class ApiClientError extends Error {
+  constructor(
+    public readonly code: number,
+    message: string,
+  ) {
+    super(message);
+    this.name = 'ApiClientError';
+  }
+}
+
+/** 统一请求封装：解析 {code,message,data}，非 0 码抛错。 */
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(`${BASE}${path}`, {
+      ...init,
+      headers: init?.body ? { 'Content-Type': 'application/json', ...init.headers } : init?.headers,
+    });
+  } catch {
+    throw new ApiClientError(50001, '无法连接到服务器');
+  }
+  let envelope: ApiEnvelope<T>;
+  try {
+    envelope = (await res.json()) as ApiEnvelope<T>;
+  } catch {
+    throw new ApiClientError(50001, '服务器响应异常');
+  }
+  if (envelope.code !== 0) throw new ApiClientError(envelope.code, envelope.message);
+  return envelope.data;
+}
+
+function json(body: unknown): RequestInit {
+  return { method: 'POST', body: JSON.stringify(body) };
+}
+
+export const api = {
+  getHomeRows: () => request<import('./types').HomeRows>('/home/rows'),
+  getCategories: () => request<import('./types').CategoryNode[]>('/categories'),
+  getMedia: (params?: { type?: string; categoryId?: number; page?: number; pageSize?: number }) => {
+    const q = new URLSearchParams();
+    if (params?.type) q.set('type', params.type);
+    if (params?.categoryId) q.set('categoryId', String(params.categoryId));
+    if (params?.page) q.set('page', String(params.page));
+    if (params?.pageSize) q.set('pageSize', String(params.pageSize));
+    const qs = q.toString();
+    return request<{ items: import('./types').RawMedia[]; total: number; page: number; pageSize: number }>(
+      `/media${qs ? `?${qs}` : ''}`,
+    );
+  },
+  getMediaDetail: (id: number) => request<import('./types').MediaDetail>(`/media/${id}`),
+  getProgress: () => request<import('./types').ProgressRow[]>('/progress'),
+  getEpisodeProgress: (episodeId: number) =>
+    request<{ episode_id: number; position_sec: number; duration_sec: number | null; completed: number } | null>(
+      `/progress/${episodeId}`,
+    ),
+  reportProgress: (episodeId: number, body: { positionSec: number; durationSec?: number; completed?: boolean }) =>
+    request<{ episodeId: number }>(`/progress/${episodeId}`, {
+      method: 'PUT',
+      body: JSON.stringify(body),
+    }),
+  getSettings: () => request<import('./types').Settings>('/settings'),
+  saveSettings: (body: Partial<Pick<import('./types').Settings, 'theme' | 'accent'>>) =>
+    request<import('./types').Settings>('/settings', { method: 'PUT', body: JSON.stringify(body) }),
+  scan: () => request<{ taskId: string }>('/library/scan', json({})),
+  getScanTask: (taskId: string) =>
+    request<{ id: string; status: string; result: unknown; error: string | null }>(`/library/scan/${taskId}`),
+  streamEpisodeUrl: (episodeId: number) => `${BASE}/stream/episode/${episodeId}`,
+};

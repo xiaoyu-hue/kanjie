@@ -1,4 +1,4 @@
-import type { MediaItem } from './mockData';
+import type { MediaItem } from '@/api/types';
 import './media.css';
 
 export interface MediaCardProps {
@@ -14,11 +14,11 @@ export function MediaCard({ item, onOpen, size = 'shelf' }: MediaCardProps): Rea
       type="button"
       className={`kj-card kj-card--${size}`}
       onClick={() => onOpen?.(item)}
-      aria-label={`${item.title}，${item.category}，${item.year}`}
+      aria-label={`${item.title}${item.category ? `，${item.category}` : ''}${item.year ? `，${item.year}` : ''}`}
     >
       <span className="kj-card__cover" style={{ backgroundColor: item.tone }}>
         <span className="kj-card__title">{item.title}</span>
-        <span className="kj-card__meta">{item.year}</span>
+        {item.year > 0 && <span className="kj-card__meta">{item.year}</span>}
       </span>
       {item.progress !== undefined && (
         <span className="kj-card__progress" aria-label={`已观看 ${Math.round(item.progress * 100)}%`}>

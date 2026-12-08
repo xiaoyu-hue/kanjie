@@ -1,15 +1,18 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import Artplayer from 'artplayer';
 import {
   ArrowLeft, Check, List, Maximize2, Pause, Play, Settings2,
   SkipBack, SkipForward, Subtitles, Sun, Volume2, X,
 } from 'lucide-react';
-import type { MediaItem } from '@/features/media/mockData';
+import { api } from '@/api/client';
+import { useMediaDetail, useReportProgress } from '@/api/hooks';
+import { detailToItem, type MediaItem, type EpisodeItem } from '@/api/types';
 import '../pages.css';
 import './player.css';
 
 export interface PlayerPageProps {
   item: MediaItem;
-  /** 从详情页点选的集数；未传时默认第 12 集（预览数据）。 */
+  /** 从详情页点选的集数（episodeNo）；未传时用续播集或第一集。 */
   episode?: number;
   onBack: () => void;
 }
@@ -18,7 +21,6 @@ type Panel = 'episodes' | 'speed' | 'subtitles' | 'settings' | null;
 type GestureKind = 'seek' | 'volume' | 'brightness' | null;
 type Hud = { kind: GestureKind; label: string; value: string; ratio: number } | null;
 
-const DURATION = 42 * 60 + 18;
 const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 2];
 const SUBTITLES = ['关闭', '简体中文', '繁體中文', 'English', '双语'];
 const QUALITIES = ['自动', '蓝光 1080P', '超清 720P', '高清 480P'];
@@ -27,21 +29,33 @@ const PANEL_TITLES: Record<Exclude<Panel, null>, string> = {
 };
 
 function fmt(sec: number): string {
-  const s = Math.max(0, Math.round(sec));
+  const s = Math.max(0, Math.round(sec || 0));
   return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
 }
 function clamp(v: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, v));
 }
 
-/**
- * 播放器：强制深色、手势可控（横滑进度 / 左半屏亮度 / 右半屏音量）、
- * 点击显隐控件、底部面板（选集 / 倍速 / 字幕 / 设置）。触屏不依赖 hover。
- */
-export function PlayerPage({ item, episode = 12, onBack }: PlayerPageProps): ReactNode {
+/** 播放器：ArtPlayer 真实解码（隐藏默认 UI），定制界面通过实例 API 控制。 */
+export function PlayerPage({ item, episode, onBack }: PlayerPageProps): ReactNode {
+  const { data: detail } = useMediaDetail(item.mediaId);
+  const full = detail ? detailToItem(detail) : item;
+  const episodes: EpisodeItem[] = full.episodes ?? [];
+
+  // 确定当前集：优先传入的集号，其次续播集，最后第一集
+  const initialEpisode =
+    episodes.find((e) => e.episodeNo === episode) ??
+    episodes.find((e) => e.id === item.episodeId) ??
+    episodes[0];
+  const [currentEpisodeId, setCurrentEpisodeId] = useState<number | undefined>(initialEpisode?.id);
+  const currentEp = episodes.find((e) => e.id === currentEpisodeId);
+  const currentNo = currentEp?.episodeNo ?? 1;
+
+  const report = useReportProgress();
+
   const [playing, setPlaying] = useState(true);
-  const [currentTime, setCurrentTime] = useState(38 * 60);
-  const [currentEpisode, setCurrentEpisode] = useState(episode);
+  const [currentTime, setCurrentTime] = useState(0);
+  const [duration, setDuration] = useState(0);
   const [speed, setSpeed] = useState(1);
   const [subtitle, setSubtitle] = useState('简体中文');
   const [quality, setQuality] = useState('自动');
@@ -51,24 +65,86 @@ export function PlayerPage({ item, episode = 12, onBack }: PlayerPageProps): Rea
   const [controls, setControls] = useState(true);
   const [panel, setPanel] = useState<Panel>(null);
   const [hud, setHud] = useState<Hud>(null);
+  const [ready, setReady] = useState(false);
+  const [failed, setFailed] = useState(false);
 
+  const artRef = useRef<Artplayer | null>(null);
+  const artBoxRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const gesture = useRef<{
     x: number; y: number; value: number; kind: GestureKind;
     w: number; h: number; left: number; moved: boolean;
   } | null>(null);
   const hudTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastReport = useRef(0);
 
-  // 模拟播放推进（P2 接真实视频元素后替换为 timeupdate）
+  // episodeId 确定后才初始化播放器；销毁重建保证切集干净
   useEffect(() => {
-    if (!playing) return;
-    const id = setInterval(() => {
-      setCurrentTime((t) => (t + speed >= DURATION ? DURATION : t + speed));
-    }, 1000);
-    return () => clearInterval(id);
-  }, [playing, speed]);
+    if (!artBoxRef.current || currentEpisodeId === undefined) return;
+    setReady(false);
+    setFailed(false);
+    const art = new Artplayer({
+      container: artBoxRef.current,
+      url: api.streamEpisodeUrl(currentEpisodeId),
+      autoplay: true,
+      playsInline: true,
+      controls: [],
+      setting: false,
+      contextmenu: [],
+      fullscreen: false,
+      hotkey: false,
+      volume: 0.7,
+    });
+    artRef.current = art;
 
-  // 播放时控件_autohide；面板打开时保持显示
+    art.on('ready', () => {
+      setReady(true);
+      setDuration(art.duration || 0);
+      // 续播定位：ready 时直接取最新进度，避免依赖 useQuery 的异步时序造成竞态
+      void api.getEpisodeProgress(currentEpisodeId).then((saved) => {
+        if (
+          saved && !saved.completed && saved.position_sec > 0 &&
+          saved.position_sec < (art.duration || Infinity)
+        ) {
+          art.currentTime = saved.position_sec;
+          setCurrentTime(saved.position_sec);
+        }
+      }).catch(() => { /* 进度读取失败不影响播放 */ });
+    });
+    art.on('video:timeupdate', () => {
+      setCurrentTime(art.currentTime || 0);
+      if (art.duration) setDuration(art.duration);
+      // 节流上报：每 5 秒一次
+      const now = Date.now();
+      if (art.currentTime > 1 && now - lastReport.current > 5000) {
+        lastReport.current = now;
+        report.mutate({
+          episodeId: currentEpisodeId,
+          positionSec: Math.floor(art.currentTime),
+          durationSec: Math.floor(art.duration || 0),
+        });
+      }
+    });
+    art.on('play', () => setPlaying(true));
+    art.on('pause', () => setPlaying(false));
+    art.on('video:ended', () => {
+      report.mutate({ episodeId: currentEpisodeId, positionSec: Math.floor(art.duration || 0), durationSec: Math.floor(art.duration || 0), completed: true });
+      const idx = episodes.findIndex((e) => e.id === currentEpisodeId);
+      const next = episodes[idx + 1];
+      if (next) setCurrentEpisodeId(next.id);
+      else onBack();
+    });
+    art.on('error', () => setFailed(true));
+
+    return () => {
+      art.destroy(true);
+      artRef.current = null;
+    };
+    // 重建只由集 id 驱动；report/episodes/onBack 在闭包里取当次值即可
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentEpisodeId]);
+
+  // 播放时控件自动收起；面板打开时保持显示
   useEffect(() => {
     if (!playing || panel || !controls) return;
     const id = setTimeout(() => setControls(false), 3500);
@@ -85,8 +161,23 @@ export function PlayerPage({ item, episode = 12, onBack }: PlayerPageProps): Rea
     if (next) hudTimer.current = setTimeout(() => setHud(null), 900);
   };
 
-  const selectEpisode = (n: number) => {
-    setCurrentEpisode(n);
+  const togglePlay = () => {
+    const art = artRef.current;
+    if (!art) return;
+    if (art.playing) art.pause();
+    else void art.play();
+  };
+
+  const seekTo = (sec: number) => {
+    const art = artRef.current;
+    if (!art) return;
+    const target = clamp(sec, 0, duration || 0);
+    art.currentTime = target;
+    setCurrentTime(target);
+  };
+
+  const selectEpisode = (id: number) => {
+    setCurrentEpisodeId(id);
     setCurrentTime(0);
     setPanel(null);
     setPlaying(true);
@@ -123,9 +214,9 @@ export function PlayerPage({ item, episode = 12, onBack }: PlayerPageProps): Rea
     }
 
     if (g.kind === 'seek') {
-      const next = clamp(g.value + (dx / g.w) * DURATION * 1.5, 0, DURATION);
-      setCurrentTime(next);
-      showHud({ kind: 'seek', label: '进度', value: `${fmt(next)} / ${fmt(DURATION)}`, ratio: next / DURATION });
+      const next = clamp(g.value + (dx / g.w) * (duration || 1) * 1.5, 0, duration || 0);
+      seekTo(next);
+      showHud({ kind: 'seek', label: '进度', value: `${fmt(next)} / ${fmt(duration)}`, ratio: duration ? next / duration : 0 });
     } else if (g.kind === 'brightness') {
       const next = clamp(g.value - dy / g.h, 0, 1);
       setBrightness(next);
@@ -133,6 +224,7 @@ export function PlayerPage({ item, episode = 12, onBack }: PlayerPageProps): Rea
     } else {
       const next = clamp(g.value - dy / g.h, 0, 1);
       setVolume(next);
+      if (artRef.current) artRef.current.volume = next;
       showHud({ kind: 'volume', label: '音量', value: `${Math.round(next * 100)}%`, ratio: next });
     }
   };
@@ -146,27 +238,36 @@ export function PlayerPage({ item, episode = 12, onBack }: PlayerPageProps): Rea
     try { stageRef.current?.releasePointerCapture(e.pointerId); } catch { /* 指针已释放 */ }
   };
 
-  const toggleFullscreen = async () => {
-    const el = document.querySelector('.kj-player');
-    try {
-      if (!document.fullscreenElement) await el?.requestFullscreen?.();
-      else await document.exitFullscreen?.();
-    } catch { /* WebView 可能不支持全屏，忽略 */ }
+  const toggleFullscreen = () => {
+    const art = artRef.current;
+    if (art) art.fullscreen = !art.fullscreen;
   };
 
   const seekByClick = (e: React.MouseEvent<HTMLDivElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
-    setCurrentTime(clamp(((e.clientX - rect.left) / rect.width) * DURATION, 0, DURATION));
+    seekTo(((e.clientX - rect.left) / rect.width) * duration);
   };
 
-  const pct = (currentTime / DURATION) * 100;
+  const pct = duration > 0 ? (currentTime / duration) * 100 : 0;
   const showUi = controls || panel !== null;
 
   return (
     <main className={`kj-player ${showUi ? 'kj-player--show' : ''}`}>
-      <h1 className="kj-visually-hidden">正在播放：{item.title} 第 {currentEpisode} 集</h1>
+      <h1 className="kj-visually-hidden">正在播放：{full.title} 第 {currentNo} 集</h1>
 
-      {/* 手势层：铺满播放器，touch-action:none 让横滑/竖滑不被页面滚动抢走 */}
+      {/* ArtPlayer 真实解码层：隐藏默认 UI，仅提供画面 */}
+      <div className="kj-player__art" ref={artBoxRef} style={{ filter: `brightness(${0.6 + brightness * 0.4})` }} />
+
+      {/* 未就绪/失败占位 */}
+      {!ready && (
+        <div className="kj-player__screen">
+          <span className="kj-player__screen-title">{full.title}</span>
+          <span className="kj-player__screen-ep">第 {currentNo} 集</span>
+          {failed && <span className="kj-player__screen-ep">视频加载失败，请稍后重试</span>}
+        </div>
+      )}
+
+      {/* 手势层：铺满播放器 */}
       <div
         className="kj-player__stage"
         ref={stageRef}
@@ -174,34 +275,21 @@ export function PlayerPage({ item, episode = 12, onBack }: PlayerPageProps): Rea
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
-      >
-        <div
-          className="kj-player__screen"
-          style={{ backgroundColor: item.tone, filter: `brightness(${0.6 + brightness * 0.4})` }}
-        >
-          <span className="kj-player__screen-title">{item.title}</span>
-          <span className="kj-player__screen-ep">第 {currentEpisode} 集</span>
-        </div>
-      </div>
+      />
 
-      {/* 控件层：默认透明，点击画面显隐；按钮自身可点 */}
+      {/* 控件层 */}
       <div className="kj-player__ui">
         <div className="kj-player__top">
           <button type="button" className="kj-player__btn" onClick={onBack} aria-label="返回">
             <ArrowLeft size={22} />
           </button>
-          <span className="kj-player__top-title">{item.title} · 第 {currentEpisode} 集</span>
+          <span className="kj-player__top-title">{full.title} · 第 {currentNo} 集</span>
           <button type="button" className="kj-player__btn" onClick={() => setPanel('settings')} aria-label="播放设置">
             <Settings2 size={20} />
           </button>
         </div>
 
-        <button
-          type="button"
-          className="kj-player__center-play"
-          onClick={() => setPlaying((v) => !v)}
-          aria-label={playing ? '暂停' : '播放'}
-        >
+        <button type="button" className="kj-player__center-play" onClick={togglePlay} aria-label={playing ? '暂停' : '播放'}>
           {playing ? <Pause size={30} fill="currentColor" /> : <Play size={30} fill="currentColor" />}
         </button>
 
@@ -226,25 +314,29 @@ export function PlayerPage({ item, episode = 12, onBack }: PlayerPageProps): Rea
             tabIndex={0}
             aria-label="播放进度"
             aria-valuemin={0}
-            aria-valuemax={DURATION}
-            aria-valuenow={Math.round(currentTime)}
-            aria-valuetext={`${fmt(currentTime)} / ${fmt(DURATION)}`}
+            aria-valuemax={Math.floor(duration)}
+            aria-valuenow={Math.floor(currentTime)}
+            aria-valuetext={`${fmt(currentTime)} / ${fmt(duration)}`}
             onKeyDown={(e) => {
-              if (e.key === 'ArrowRight') setCurrentTime((t) => clamp(t + 5, 0, DURATION));
-              if (e.key === 'ArrowLeft') setCurrentTime((t) => clamp(t - 5, 0, DURATION));
+              if (e.key === 'ArrowRight') seekTo(currentTime + 5);
+              if (e.key === 'ArrowLeft') seekTo(currentTime - 5);
             }}
           >
             <span className="kj-player__seek-fill" style={{ width: `${pct}%` }} />
             <span className="kj-player__seek-knob" style={{ left: `${pct}%` }} />
           </div>
-          <div className="kj-player__time"><span>{fmt(currentTime)}</span><span>{fmt(DURATION)}</span></div>
+          <div className="kj-player__time"><span>{fmt(currentTime)}</span><span>{fmt(duration)}</span></div>
           <div className="kj-player__actions">
-            <button type="button" className="kj-player__btn" onClick={() => setPlaying((v) => !v)} aria-label={playing ? '暂停' : '播放'}>
+            <button type="button" className="kj-player__btn" onClick={togglePlay} aria-label={playing ? '暂停' : '播放'}>
               {playing ? <Pause size={20} fill="currentColor" /> : <Play size={20} fill="currentColor" />}
             </button>
-            <button type="button" className="kj-player__btn" onClick={() => setCurrentTime((t) => clamp(t - 10, 0, DURATION))} aria-label="后退 10 秒"><SkipBack size={19} /></button>
-            <button type="button" className="kj-player__btn" onClick={() => setCurrentTime((t) => clamp(t + 10, 0, DURATION))} aria-label="前进 10 秒"><SkipForward size={19} /></button>
-            <button type="button" className="kj-player__btn" onClick={() => setVolume((v) => (v > 0 ? 0 : 0.7))} aria-label="静音切换"><Volume2 size={19} /></button>
+            <button type="button" className="kj-player__btn" onClick={() => seekTo(currentTime - 10)} aria-label="后退 10 秒"><SkipBack size={19} /></button>
+            <button type="button" className="kj-player__btn" onClick={() => seekTo(currentTime + 10)} aria-label="前进 10 秒"><SkipForward size={19} /></button>
+            <button type="button" className="kj-player__btn" onClick={() => {
+              const next = volume > 0 ? 0 : 0.7;
+              setVolume(next);
+              if (artRef.current) artRef.current.volume = next;
+            }} aria-label="静音切换"><Volume2 size={19} /></button>
             <button type="button" className="kj-player__btn kj-player__btn--text" onClick={() => setPanel('speed')} aria-label={`倍速 ${speed}x`}>{speed}x</button>
             <button type="button" className="kj-player__btn" onClick={() => setPanel('episodes')} aria-label="选集"><List size={20} /></button>
             <button type="button" className="kj-player__btn" onClick={() => setPanel('subtitles')} aria-label="字幕"><Subtitles size={20} /></button>
@@ -253,7 +345,7 @@ export function PlayerPage({ item, episode = 12, onBack }: PlayerPageProps): Rea
         </div>
       </div>
 
-      {/* 面板层：遮罩点击关闭，面板从底部升起 */}
+      {/* 面板层 */}
       {panel && (
         <>
           <div className="kj-player__scrim" onClick={() => setPanel(null)} aria-hidden="true" />
@@ -265,23 +357,27 @@ export function PlayerPage({ item, episode = 12, onBack }: PlayerPageProps): Rea
             <div className="kj-player__sheet-body">
               {panel === 'episodes' && (
                 <div className="kj-player__episodes">
-                  {Array.from({ length: 24 }, (_, i) => i + 1).map((n) => (
+                  {episodes.map((ep) => (
                     <button
                       type="button"
-                      key={n}
+                      key={ep.id}
                       className="kj-player__episode"
-                      data-current={n === currentEpisode}
-                      data-watched={n < currentEpisode}
-                      onClick={() => selectEpisode(n)}
-                      aria-label={`第 ${n} 集${n === currentEpisode ? '（当前）' : ''}${n < currentEpisode ? '（已看）' : ''}`}
+                      data-current={ep.id === currentEpisodeId}
+                      data-watched={ep.episodeNo < currentNo}
+                      onClick={() => selectEpisode(ep.id)}
+                      aria-label={`第 ${ep.episodeNo} 集${ep.id === currentEpisodeId ? '（当前）' : ''}`}
                     >
-                      {n}
+                      {ep.episodeNo}
                     </button>
                   ))}
                 </div>
               )}
               {panel === 'speed' && SPEEDS.map((s) => (
-                <button type="button" key={s} className="kj-player__option" data-selected={s === speed} onClick={() => { setSpeed(s); setPanel(null); }}>
+                <button type="button" key={s} className="kj-player__option" data-selected={s === speed} onClick={() => {
+                  setSpeed(s);
+                  if (artRef.current) artRef.current.playbackRate = s;
+                  setPanel(null);
+                }}>
                   <span>{s}x{s === 1 ? ' · 正常' : ''}</span>{s === speed && <Check size={18} />}
                 </button>
               ))}

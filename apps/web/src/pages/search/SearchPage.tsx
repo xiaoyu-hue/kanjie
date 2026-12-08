@@ -1,21 +1,22 @@
 import { Search, X } from 'lucide-react';
 import { useState } from 'react';
 import { MediaCard } from '@/features/media/MediaCard';
-import { allItems, type MediaItem } from '@/features/media/mockData';
+import { useMediaList } from '@/api/hooks';
+import type { MediaItem } from '@/api/types';
 import '../pages.css';
 
 export interface SearchPageProps {
   onOpen: (item: MediaItem) => void;
 }
 
-const hotWords = ['深海回声', '电影', '国漫', '夜航西飞'];
-
-/** 搜索：输入即筛选片名与分类，含热门词快捷键。 */
+/** 搜索：输入即筛选真实片名与分类，含热门词快捷键。 */
 export function SearchPage({ onOpen }: SearchPageProps): React.ReactNode {
   const [query, setQuery] = useState('');
+  const { data: items = [], isLoading } = useMediaList();
+  const hotWords = items.slice(0, 4).map((i) => i.title);
   const trimmed = query.trim();
   const results = trimmed
-    ? allItems.filter((i) =>
+    ? items.filter((i) =>
         i.title.toLowerCase().includes(trimmed.toLowerCase()) || i.category.includes(trimmed))
     : [];
 
@@ -41,7 +42,7 @@ export function SearchPage({ onOpen }: SearchPageProps): React.ReactNode {
           )}
         </label>
 
-        {!trimmed && (
+        {!trimmed && hotWords.length > 0 && (
           <div className="kj-search__hot">
             <h2 className="kj-settings__label">热门搜索</h2>
             <div className="kj-search__hot-words">
@@ -55,7 +56,9 @@ export function SearchPage({ onOpen }: SearchPageProps): React.ReactNode {
         {trimmed && (
           <section className="kj-search__results" aria-label="搜索结果">
             <h2 className="kj-settings__label">找到 {results.length} 个结果</h2>
-            {results.length > 0 ? (
+            {isLoading ? (
+              <p className="kj-page__subtitle">正在搜索…</p>
+            ) : results.length > 0 ? (
               <div className="kj-grid">
                 {results.map((item) => (
                   <MediaCard key={item.id} item={item} onOpen={onOpen} size="grid" />

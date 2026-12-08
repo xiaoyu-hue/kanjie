@@ -1,5 +1,5 @@
 import { MediaCard } from './MediaCard';
-import type { MediaItem } from './mockData';
+import type { MediaItem } from '@/api/types';
 import './media.css';
 
 export interface ShelfProps {
