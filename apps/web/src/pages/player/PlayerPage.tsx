@@ -3,14 +3,20 @@
 // 完整许可见项目根目录 LICENSE。
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import Artplayer from 'artplayer';
 import {
   ArrowLeft, Check, List, Maximize2, Pause, Play, Settings2,
   SkipBack, SkipForward, Subtitles, Sun, Volume2, X,
 } from 'lucide-react';
 import { api } from '@/api/client';
-import { useMediaDetail, useReportProgress } from '@/api/hooks';
-import { detailToItem, type MediaItem, type EpisodeItem } from '@/api/types';
+import {
+  useMediaDetail, useReportProgress, useSubtitles, useSaveIntro,
+} from '@/api/hooks';
+import {
+  detailToItem, resolutionLabel,
+  type MediaItem, type EpisodeItem, type SubtitleTrack,
+} from '@/api/types';
 import '../pages.css';
 import './player.css';
 
@@ -26,8 +32,6 @@ type GestureKind = 'seek' | 'volume' | 'brightness' | null;
 type Hud = { kind: GestureKind; label: string; value: string; ratio: number } | null;
 
 const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 2];
-const SUBTITLES = ['关闭', '简体中文', '繁體中文', 'English', '双语'];
-const QUALITIES = ['自动', '蓝光 1080P', '超清 720P', '高清 480P'];
 const PANEL_TITLES: Record<Exclude<Panel, null>, string> = {
   episodes: '选集', speed: '播放速度', subtitles: '字幕', settings: '播放设置',
 };
@@ -56,14 +60,20 @@ export function PlayerPage({ item, episode, onBack }: PlayerPageProps): ReactNod
   const currentNo = currentEp?.episodeNo ?? 1;
 
   const report = useReportProgress();
+  const { data: subtitleTracks = [] } = useSubtitles(currentEpisodeId);
+  const saveIntro = useSaveIntro(item.mediaId);
+
+  // 片头秒数：详情带出的值优先，用户改后同步到这里
+  const introSec = full.introEndSec ?? 0;
+  const [introOverride, setIntroOverride] = useState<number | undefined>(undefined);
+  const effectiveIntroSec = introOverride ?? introSec;
+  const [skipIntro, setSkipIntro] = useState(true);
 
   const [playing, setPlaying] = useState(true);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [speed, setSpeed] = useState(1);
-  const [subtitle, setSubtitle] = useState('简体中文');
-  const [quality, setQuality] = useState('自动');
-  const [skipIntro, setSkipIntro] = useState(true);
+  const [activeSubtitle, setActiveSubtitle] = useState<number | null>(null);
   const [volume, setVolume] = useState(0.7);
   const [brightness, setBrightness] = useState(0.85);
   const [controls, setControls] = useState(true);
@@ -104,16 +114,30 @@ export function PlayerPage({ item, episode, onBack }: PlayerPageProps): ReactNod
     art.on('ready', () => {
       setReady(true);
       setDuration(art.duration || 0);
-      // 续播定位：ready 时直接取最新进度，避免依赖 useQuery 的异步时序造成竞态
+      // 续播定位 + 片头跳过：都在 ready 时直接取最新进度，避免依赖 useQuery 异步时序
       void api.getEpisodeProgress(currentEpisodeId).then((saved) => {
+        let target = 0;
         if (
           saved && !saved.completed && saved.position_sec > 0 &&
           saved.position_sec < (art.duration || Infinity)
         ) {
-          art.currentTime = saved.position_sec;
-          setCurrentTime(saved.position_sec);
+          target = saved.position_sec;
         }
-      }).catch(() => { /* 进度读取失败不影响播放 */ });
+        // 片头跳过：未看过（无有效进度）且开启跳过时跳到片头结束点
+        if (skipIntro && effectiveIntroSec > 0 && target < effectiveIntroSec && effectiveIntroSec < (art.duration || Infinity)) {
+          target = effectiveIntroSec;
+        }
+        if (target > 0) {
+          art.currentTime = target;
+          setCurrentTime(target);
+        }
+      }).catch(() => {
+        // 进度读取失败时仍尝试片头跳过
+        if (skipIntro && effectiveIntroSec > 0 && effectiveIntroSec < (art.duration || Infinity)) {
+          art.currentTime = effectiveIntroSec;
+          setCurrentTime(effectiveIntroSec);
+        }
+      });
     });
     art.on('video:timeupdate', () => {
       setCurrentTime(art.currentTime || 0);
@@ -157,6 +181,7 @@ export function PlayerPage({ item, episode, onBack }: PlayerPageProps): ReactNod
 
   useEffect(() => () => {
     if (hudTimer.current) clearTimeout(hudTimer.current);
+    if (subtitleBlobRef.current) URL.revokeObjectURL(subtitleBlobRef.current);
   }, []);
 
   const showHud = (next: Hud) => {
@@ -180,7 +205,72 @@ export function PlayerPage({ item, episode, onBack }: PlayerPageProps): ReactNod
     setCurrentTime(target);
   };
 
+  // 缺失分辨率的集数自动补探测一次（历史数据场景），避免画质面板长期显示"未知"
+  const queryClient = useQueryClient();
+  const probedRef = useRef<Set<number>>(new Set());
+  useEffect(() => {
+    if (!currentEp || (currentEp.width && currentEp.height)) return;
+    if (probedRef.current.has(currentEp.id)) return;
+    probedRef.current.add(currentEp.id);
+    void api.probeEpisode(currentEp.id).then(() => {
+      void queryClient.invalidateQueries({ queryKey: ['media', item.mediaId] });
+    }).catch(() => { /* 探测失败保留"未知" */ });
+  }, [currentEp, item.mediaId, queryClient]);
+
+  const subtitleBlobRef = useRef<string | null>(null);
+
+  /** 切换外挂字幕：拉取内容转 Blob URL 交给 ArtPlayer；null 表示关闭。 */
+  const chooseSubtitle = async (trackId: number | null) => {
+    const art = artRef.current;
+    if (!art) return;
+    // 释放上一次的字幕 Blob
+    if (subtitleBlobRef.current) {
+      URL.revokeObjectURL(subtitleBlobRef.current);
+      subtitleBlobRef.current = null;
+    }
+    if (trackId === null) {
+      art.subtitle.url = '';
+      setActiveSubtitle(null);
+      setPanel(null);
+      return;
+    }
+    const track = subtitleTracks.find((t) => t.id === trackId);
+    if (!track) return;
+    try {
+      const data = await api.getSubtitlesContent(trackId);
+      // 统一按 srt 处理：ass/vtt 暂按原文交给 ArtPlayer，type 用其原始格式
+      const mime = track.format === 'vtt' ? 'text/vtt' : track.format === 'ass' ? 'text/plain' : 'text/plain';
+      const blob = new Blob([data.content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      subtitleBlobRef.current = url;
+      await art.subtitle.switch(url, {
+        name: track.label,
+        type: track.format === 'vtt' ? 'vtt' : track.format === 'ass' ? 'ass' : 'srt',
+      });
+      setActiveSubtitle(trackId);
+    } catch {
+      setActiveSubtitle(null);
+    }
+    setPanel(null);
+  };
+
+  /** 保存片头秒数：写后端并更新本地覆盖值，0 表示关闭跳过。 */
+  const commitIntro = async (sec: number) => {
+    setIntroOverride(sec);
+    try {
+      await saveIntro.mutateAsync(sec);
+    } catch {
+      setIntroOverride(undefined); // 失败时回退到详情原值
+    }
+  };
+
   const selectEpisode = (id: number) => {
+    // 切集时清掉上一集的字幕
+    if (subtitleBlobRef.current) {
+      URL.revokeObjectURL(subtitleBlobRef.current);
+      subtitleBlobRef.current = null;
+    }
+    setActiveSubtitle(null);
     setCurrentEpisodeId(id);
     setCurrentTime(0);
     setPanel(null);
@@ -343,7 +433,13 @@ export function PlayerPage({ item, episode, onBack }: PlayerPageProps): ReactNod
             }} aria-label="静音切换"><Volume2 size={19} /></button>
             <button type="button" className="kj-player__btn kj-player__btn--text" onClick={() => setPanel('speed')} aria-label={`倍速 ${speed}x`}>{speed}x</button>
             <button type="button" className="kj-player__btn" onClick={() => setPanel('episodes')} aria-label="选集"><List size={20} /></button>
-            <button type="button" className="kj-player__btn" onClick={() => setPanel('subtitles')} aria-label="字幕"><Subtitles size={20} /></button>
+            <button
+              type="button"
+              className="kj-player__btn"
+              data-active={activeSubtitle !== null}
+              onClick={() => setPanel('subtitles')}
+              aria-label="字幕"
+            ><Subtitles size={20} /></button>
             <button type="button" className="kj-player__btn" onClick={toggleFullscreen} aria-label="全屏"><Maximize2 size={19} /></button>
           </div>
         </div>
@@ -385,23 +481,67 @@ export function PlayerPage({ item, episode, onBack }: PlayerPageProps): ReactNod
                   <span>{s}x{s === 1 ? ' · 正常' : ''}</span>{s === speed && <Check size={18} />}
                 </button>
               ))}
-              {panel === 'subtitles' && SUBTITLES.map((s) => (
-                <button type="button" key={s} className="kj-player__option" data-selected={s === subtitle} onClick={() => { setSubtitle(s); setPanel(null); }}>
-                  <span>{s}</span>{s === subtitle && <Check size={18} />}
-                </button>
-              ))}
+              {panel === 'subtitles' && (
+                <>
+                  <button
+                    type="button"
+                    className="kj-player__option"
+                    data-selected={activeSubtitle === null}
+                    onClick={() => void chooseSubtitle(null)}
+                  >
+                    <span>关闭</span>{activeSubtitle === null && <Check size={18} />}
+                  </button>
+                  {subtitleTracks.length === 0 && (
+                    <p className="kj-player__empty-hint">本集没有外挂字幕文件</p>
+                  )}
+                  {subtitleTracks.map((t: SubtitleTrack) => (
+                    <button
+                      type="button"
+                      key={t.id}
+                      className="kj-player__option"
+                      data-selected={activeSubtitle === t.id}
+                      onClick={() => void chooseSubtitle(t.id)}
+                    >
+                      <span>{t.label} · {t.format.toUpperCase()}</span>{activeSubtitle === t.id && <Check size={18} />}
+                    </button>
+                  ))}
+                </>
+              )}
               {panel === 'settings' && (
                 <>
                   <p className="kj-player__group-label">画质</p>
-                  {QUALITIES.map((q) => (
-                    <button type="button" key={q} className="kj-player__option" data-selected={q === quality} onClick={() => setQuality(q)}>
-                      <span>{q}</span>{q === quality && <Check size={18} />}
-                    </button>
-                  ))}
+                  <div className="kj-player__info-row">
+                    <span>当前分辨率</span>
+                    <strong>{currentEp ? resolutionLabel(currentEp.width, currentEp.height) : '未知'}</strong>
+                  </div>
+                  <p className="kj-player__hint">本地文件只有一个分辨率，可切换的画质取决于你放入的文件；此处如实显示当前文件的真实分辨率。</p>
                   <p className="kj-player__group-label">播放偏好</p>
                   <button type="button" className="kj-player__option" data-selected={skipIntro} onClick={() => setSkipIntro((v) => !v)} aria-pressed={skipIntro}>
                     <span>自动跳过片头</span><span className="kj-player__switch" data-on={skipIntro} />
                   </button>
+                  <div className="kj-player__intro-config">
+                    <label htmlFor="kj-intro-sec">片头结束时间（秒，0 为不跳过）</label>
+                    <div className="kj-player__intro-controls">
+                      <button type="button" onClick={() => void commitIntro(Math.max(0, effectiveIntroSec - 5))} aria-label="减少 5 秒">−5</button>
+                      <input
+                        id="kj-intro-sec"
+                        type="number"
+                        min={0}
+                        max={7200}
+                        value={effectiveIntroSec}
+                        onChange={(e) => {
+                          const n = Number(e.target.value);
+                          if (Number.isInteger(n) && n >= 0 && n <= 7200) setIntroOverride(n);
+                        }}
+                        onBlur={(e) => {
+                          const n = Number(e.currentTarget.value);
+                          if (Number.isInteger(n) && n >= 0 && n <= 7200) void commitIntro(n);
+                        }}
+                      />
+                      <button type="button" onClick={() => void commitIntro(Math.min(7200, effectiveIntroSec + 5))} aria-label="增加 5 秒">+5</button>
+                    </div>
+                    <p className="kj-player__hint">按本作品保存，下次播放自动生效。</p>
+                  </div>
                 </>
               )}
             </div>

@@ -9,6 +9,10 @@ import { ok, errors } from '../middleware/error.js';
 import { positiveInt } from '../middleware/validate.js';
 import { resolveSafePath, assertSafeRelative } from '../library/pathSafety.js';
 import { loadConfig } from '../config.js';
+import {
+  listSubtitles, readSubtitle, refreshDimensions,
+  SUBTITLE_NOT_FOUND, EPISODE_NOT_FOUND,
+} from '../library/scanner.js';
 
 const SUPPORTED_PROTOCOLS = ['m3u8', 'm3u'] as const;
 
@@ -28,6 +32,39 @@ function parseRange(header: string | undefined, size: number): { start: number; 
 export async function registerPlaybackRoutes(app: FastifyInstance): Promise<void> {
   const db = getDb();
   const config = loadConfig();
+
+  // 集数的外挂字幕列表
+  app.get('/api/v1/subtitles/:episodeId', async (request) => {
+    const id = positiveInt((request.params as { episodeId: string }).episodeId, 'episodeId');
+    return ok(listSubtitles(id));
+  });
+
+  // 字幕内容：返回 UTF-8 文本，供前端喂给播放器
+  app.get('/api/v1/subtitle/:id/content', async (request) => {
+    const id = positiveInt((request.params as { id: string }).id);
+    try {
+      return ok(readSubtitle(id, config.mediaRoot));
+    } catch (e) {
+      if (e instanceof Error && e.message === SUBTITLE_NOT_FOUND) {
+        throw errors.notFound('字幕不存在或文件已丢失');
+      }
+      throw e;
+    }
+  });
+
+  // 按需补探测集数分辨率（历史数据或扫描时探测失败的集数）
+  app.post('/api/v1/episode/:id/probe', async (request) => {
+    const id = positiveInt((request.params as { id: string }).id);
+    try {
+      const dim = refreshDimensions(id, config.mediaRoot);
+      return ok(dim);
+    } catch (e) {
+      if (e instanceof Error && e.message === EPISODE_NOT_FOUND) {
+        throw errors.notFound('集数不存在或视频文件已丢失');
+      }
+      throw e;
+    }
+  });
 
   // 单集进度
   app.get('/api/v1/progress/:episodeId', async (request) => {

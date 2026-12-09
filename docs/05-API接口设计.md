@@ -35,7 +35,9 @@
 | 方法 | 路径 | 说明 |
 |---|---|---|
 | GET | `/media` | 影片列表，支持 `type`、`categoryId`、`page`、`pageSize`、`sort` |
-| GET | `/media/:id` | 影片详情（含集数列表） |
+| GET | `/media/:id` | 影片详情（含集数列表、真实分辨率、片头秒数） |
+| GET | `/media/:id/intro` | 读取片头结束秒数（`introEndSec`，0 表示不跳过） |
+| PUT | `/media/:id/intro` | 写入片头结束秒数（0–7200，按作品保存） |
 | GET | `/categories` | 分类树 |
 | GET | `/home/rows` | 首页货架聚合数据（继续观看 / 最近添加 / 各分类） |
 | POST | `/library/scan` | 触发本地目录扫描，返回任务 id |
@@ -52,8 +54,11 @@
 | GET | `/progress` | 续播列表（未完成的观看进度） |
 | GET | `/progress/:episodeId` | 单集进度 |
 | PUT | `/progress/:episodeId` | 上报进度（`positionSec`、`durationSec`、`completed`） |
+| GET | `/subtitles/:episodeId` | 单集外挂字幕轨列表（`id`/`language`/`label`/`format`） |
+| GET | `/subtitle/:id/content` | 字幕文本内容（UTF-8，随 `{content,format,language}` 返回） |
+| POST | `/episode/:id/probe` | 按需补探测集数分辨率（ffprobe）并写回，失败返回 null |
 
-进度上报做节流：前端按间隔聚合后上报，避免高频写库。
+进度上报做节流：前端按间隔聚合后上报，避免高频写库。字幕只覆盖扫描到的同目录同名外挂文件；内嵌字幕流不在支持范围。片头跳过按作品保存秒数，播放器在未看过时自动跳到该时间点。
 
 ### 2.3 片源（V2）
 

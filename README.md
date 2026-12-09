@@ -35,14 +35,14 @@ V1 的主链路已经打通：放入本地文件 → 触发扫描 → 浏览资�
 | 播放与续播 | 可用 | ArtPlayer 解码、HTTP Range 流、进度节流上报、续播定位、播完自动下一集 |
 | 外观设置 | 可用（本地持久化） | 主题、强调色、玻璃三档存浏览器 localStorage，切换即时生效 |
 | 搜索 | 部分可用 | 对已加载的影片做前端本地过滤，未接后端 `/search` |
-| 字幕面板 | 界面占位 | 可点选列表项，但不会真正加载字幕文件 |
-| 画质面板 | 界面占位 | 可点选清晰度文字，但本地文件不存在码率切换 |
-| 自动跳过片头 | 界面占位 | 开关只改变界面状态，未接入播放逻辑 |
+| 外挂字幕 | 可用 | 扫描同名 `.srt/.vtt/.ass/.ssa` 关联到集数，播放器列出真实字幕轨并加载；内嵌字幕不冒称可切换 |
+| 画质显示 | 可用（只读） | 用 ffprobe 探测文件真实分辨率并缓存，面板如实显示"当前分辨率"；本地单文件不存在码率切换，不提供假档位 |
+| 自动跳过片头 | 可用 | 按作品配置片头结束秒数（存后端），开启时未看过自动跳到该点；0 表示关闭 |
 | 片源管理 | 后端可用，前端未接入 | `sources` 的增删改查接口已实现；设置页入口当前禁用 |
 | 收藏与历史管理 | 未实现 | `favorite` 表已建，无接口与操作界面；"我的"页的历史由观看进度列表近似呈现 |
 | 手动整理未识别文件 | 未实现 | 有"待整理"查询接口，手动指定片名与归类的接口尚未实现 |
 
-验收记录：`npm run typecheck`、`npm run build` 通过；浏览器实测覆盖 375 / 768 / 1440 三档宽度，无横向溢出，控制台无错误；真实 H.264 测试片播放、续播定位、进度写库均已验证。测试片源由 ffmpeg 本地生成，放在 `data/media/`，已 gitignore，不进仓库。
+验收记录：`npm run typecheck`、`npm run build` 通过；浏览器实测覆盖 375 / 768 / 1440 三档宽度，无横向溢出，控制台无错误；真实 H.264 测试片播放、续播定位、进度写库均已验证。V1 收口后，浏览器实测再次通过 9 项：字幕轨读取与加载、真实分辨率显示（640×360）、片头秒数写入并回读一致、假画质档位已移除、控制台无错误。测试片源由 ffmpeg 本地生成，放在 `data/media/`，已 gitignore，不进仓库。
 
 ## 环境要求
 
@@ -158,7 +158,9 @@ Base URL 为 `/api/v1`。除视频流外，响应统一为 `{ "code": 0, "messag
 |---|---|---|
 | GET | `/health` | 健康检查 |
 | GET | `/media` | 影片列表，支持 `type`、`categoryId`、`page`、`pageSize`、`sort` |
-| GET | `/media/:id` | 影片详情，含集数与分类 |
+| GET | `/media/:id` | 影片详情，含集数、分类、真实分辨率与片头秒数 |
+| GET | `/media/:id/intro` | 读取片头结束秒数，0 表示不跳过 |
+| PUT | `/media/:id/intro` | 写入片头结束秒数（`introEndSec`，0–7200） |
 | GET | `/categories` | 分类树 |
 | GET | `/home/rows` | 首页聚合：继续观看、最近添加、分类货架 |
 | POST | `/library/scan` | 触发扫描，返回任务 id |
@@ -167,6 +169,9 @@ Base URL 为 `/api/v1`。除视频流外，响应统一为 `{ "code": 0, "messag
 | GET | `/progress` | 续播列表 |
 | GET | `/progress/:episodeId` | 单集进度 |
 | PUT | `/progress/:episodeId` | 上报进度，字段 `positionSec`、`durationSec`、`completed` |
+| GET | `/subtitles/:episodeId` | 单集外挂字幕轨列表 |
+| GET | `/subtitle/:id/content` | 字幕文本内容（UTF-8） |
+| POST | `/episode/:id/probe` | 按需补探测集数分辨率并写回 |
 | GET | `/stream/episode/:id` | 本地视频流，支持 HTTP Range（206） |
 | GET | `/stream/source/:id` | 外部源地址解析，协议白名单 m3u8 / m3u |
 | GET | `/settings` | 读取外观设置与媒体根目录 |
@@ -181,7 +186,9 @@ Base URL 为 `/api/v1`。除视频流外，响应统一为 `{ "code": 0, "messag
 
 ## 数据存储
 
-`apps/server/db/migrations/001_initial.sql` 建立 8 张表：`schema_migration`（迁移版本）、`media`（作品）、`episode`（集数）、`category` 与 `media_category`（分类树与关联）、`watch_progress`（观看进度）、`favorite`（收藏状态）、`source`（外部源）。数据库启用 WAL、外键约束与 `busy_timeout`，所有写操作走参数化查询，扫描入库包在单个事务内。迁移按版本执行，不在运行时做临时 `ALTER`。
+`apps/server/db/migrations/001_initial.sql` 建立 8 张表：`schema_migration`（迁移版本）、`media`（作品）、`episode`（集数）、`category` 与 `media_category`（分类树与关联）、`watch_progress`（观看进度）、`favorite`（收藏状态）、`source`（外部源）。`002_playback_enhancements.sql` 增量加入 `subtitle` 表（外挂字幕轨），并为 `episode` 增加 `width`/`height`（真实分辨率）、为 `media` 增加 `intro_end_sec`（片头结束秒数）。数据库启用 WAL、外键约束与 `busy_timeout`，所有写操作走参数化查询，扫描入库包在单个事务内。迁移按版本执行，不在运行时做临时 `ALTER`。
+
+分辨率探测依赖 `ffprobe`（随 ffmpeg 提供），在扫描入库时对新集数执行；探测失败写 NULL，不阻断入库，之后可通过 `/episode/:id/probe` 补探测。缺少 ffprobe 时不影响播放，仅画质面板显示"未知"。
 
 媒体根目录中的文件路径以相对路径入库，读取时经过路径安全检查，客户端无法直接传绝对路径，越界与穿越构造会被拒绝。数据库文件、设置文件、测试媒体和截图都在 `.gitignore` 中，不会提交到仓库。
 
@@ -200,7 +207,7 @@ npm run dev         # 并行启动前后端
 1. 单人使用。没有账号体系、多用户、家庭共享，也没有数据同步。
 2. "我的"页的历史来自观看进度表，不是独立的、可逐条删除的观看历史。
 3. 搜索是前端对已加载条目（一次最多取 100 条）的本地过滤，不是服务端全文检索。
-4. 字幕、画质、跳过片头三项只有界面，没有对应能力。选了不会有任何效果。
+4. 字幕只支持与视频同目录、同名的外挂文件（`.srt/.vtt/.ass/.ssa`），内嵌字幕流浏览器无法单独切换，不在支持范围。画质只是读取文件真实分辨率，不提供码率档位切换。片头秒数按作品保存，同作品各集共用同一配置，没有逐集设置。
 5. 片源管理的后端接口可用，但设置页入口是禁用的；外部源目前只做地址透传，未实现 m3u 条目解析与播放。
 6. 视频流接口对本地文件统一返回 `Content-Type: video/mp4`。非 MP4 容器能否播放取决于浏览器的解码支持。
 7. 命名解析不能保证覆盖所有命名习惯。待整理列表能查出未识别条目，但还不能手动修正。

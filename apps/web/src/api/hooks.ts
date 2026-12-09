@@ -90,6 +90,26 @@ export function useReportProgress() {
   });
 }
 
+/** 单集外挂字幕轨（播放器字幕面板用） */
+export function useSubtitles(episodeId: number | undefined) {
+  return useQuery({
+    queryKey: ['subtitles', episodeId],
+    queryFn: () => api.getSubtitles(episodeId!),
+    enabled: episodeId !== undefined && episodeId > 0,
+  });
+}
+
+/** 保存片头跳过秒数，成功后让详情缓存失效以刷新 */
+export function useSaveIntro(mediaId: number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (introEndSec: number) => api.saveIntro(mediaId, introEndSec),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['media', mediaId] });
+    },
+  });
+}
+
 /** 打开详情时按需拉详情并映射（供卡片点击后用） */
 export function useDetailAsItem(id: number | undefined): MediaItem | undefined {
   const { data } = useMediaDetail(id);

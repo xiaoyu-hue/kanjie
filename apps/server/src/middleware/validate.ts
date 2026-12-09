@@ -12,6 +12,15 @@ export function positiveInt(value: unknown, field = 'id'): number {
   return n;
 }
 
+/** 解析非负整数（0 合法，用于"关闭/不跳过"类配置），失败抛 40002。 */
+export function nonNegativeInt(value: unknown, field = 'value', max?: number): number {
+  if (typeof value !== 'string' && typeof value !== 'number') throw errors.invalidParam(`${field} 必须为非负整数`);
+  const n = Number(value);
+  if (!Number.isInteger(n) || n < 0) throw errors.invalidParam(`${field} 必须为非负整数`);
+  if (max !== undefined && n > max) throw errors.invalidParam(`${field} 不能超过 ${max}`);
+  return n;
+}
+
 /** 解析分页参数，pageSize 上限 100。 */
 export function pagination(query: Record<string, unknown>): { page: number; pageSize: number } {
   const page = query.page === undefined ? 1 : positiveInt(query.page, 'page');

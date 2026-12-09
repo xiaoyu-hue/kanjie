@@ -38,6 +38,19 @@ export interface MediaItem {
   type?: string;
   /** 详情里的集数列表 */
   episodes?: EpisodeItem[];
+  /** 片头结束秒数，0 表示不跳过 */
+  introEndSec?: number;
+}
+
+/** 把宽高归类为通俗分辨率标签，供播放器"当前画质"显示。 */
+export function resolutionLabel(width: number | null, height: number | null): string {
+  if (!width || !height) return '未知';
+  if (height >= 2160) return '4K';
+  if (height >= 1440) return '2K';
+  if (height >= 1080) return '1080P';
+  if (height >= 720) return '720P';
+  if (height >= 480) return '480P';
+  return `${width}×${height}`;
 }
 
 export interface EpisodeItem {
@@ -47,6 +60,24 @@ export interface EpisodeItem {
   title: string | null;
   duration: number | null;
   sizeBytes: number | null;
+  /** 真实分辨率，null 表示未探测或探测失败 */
+  width: number | null;
+  height: number | null;
+}
+
+/** 外挂字幕轨（后端扫描同名文件得到） */
+export interface SubtitleTrack {
+  id: number;
+  language: string;
+  label: string;
+  format: string;
+}
+
+/** 字幕内容响应 */
+export interface SubtitleContent {
+  content: string;
+  format: string;
+  language: string;
 }
 
 export interface CategoryNode {
@@ -92,8 +123,12 @@ export interface MediaDetail extends RawMedia {
     title: string | null;
     duration: number | null;
     size_bytes: number | null;
+    width: number | null;
+    height: number | null;
   }>;
   categories: Array<{ id: number; name: string }>;
+  /** 片头结束秒数，0 表示不跳过 */
+  introEndSec: number;
 }
 
 export interface Settings {
@@ -176,6 +211,7 @@ export function detailToItem(detail: MediaDetail): MediaItem {
     tone: toneFor(detail.id),
     description: detail.description ?? '',
     type: detail.type,
+    introEndSec: detail.introEndSec ?? 0,
     episodes: detail.episodes.map((e) => ({
       id: e.id,
       season: e.season,
@@ -183,6 +219,8 @@ export function detailToItem(detail: MediaDetail): MediaItem {
       title: e.title,
       duration: e.duration,
       sizeBytes: e.size_bytes,
+      width: e.width ?? null,
+      height: e.height ?? null,
     })),
   };
 }

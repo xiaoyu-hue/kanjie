@@ -70,6 +70,21 @@ export const api = {
   getSettings: () => request<import('./types').Settings>('/settings'),
   saveSettings: (body: Partial<Pick<import('./types').Settings, 'theme' | 'accent'>>) =>
     request<import('./types').Settings>('/settings', { method: 'PUT', body: JSON.stringify(body) }),
+  // 外挂字幕轨与内容
+  getSubtitles: (episodeId: number) =>
+    request<import('./types').SubtitleTrack[]>(`/subtitles/${episodeId}`),
+  getSubtitlesContent: (subtitleId: number) =>
+    request<import('./types').SubtitleContent>(`/subtitle/${subtitleId}/content`),
+  // 片头跳过：按作品配置，单位秒，0 表示关闭
+  getIntro: (mediaId: number) =>
+    request<{ mediaId: number; introEndSec: number }>(`/media/${mediaId}/intro`),
+  saveIntro: (mediaId: number, introEndSec: number) =>
+    request<{ mediaId: number; introEndSec: number }>(`/media/${mediaId}/intro`, {
+      method: 'PUT', body: JSON.stringify({ introEndSec }),
+    }),
+  // 按需补探测分辨率（历史集数）
+  probeEpisode: (episodeId: number) =>
+    request<{ width: number; height: number } | null>(`/episode/${episodeId}/probe`, json({})),
   scan: () => request<{ taskId: string }>('/library/scan', json({})),
   getScanTask: (taskId: string) =>
     request<{ id: string; status: string; result: unknown; error: string | null }>(`/library/scan/${taskId}`),

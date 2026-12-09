@@ -5,7 +5,7 @@
 import type { FastifyInstance } from 'fastify';
 import { getDb } from '../db/index.js';
 import { ok, errors } from '../middleware/error.js';
-import { pagination, optionalOneOf, positiveInt } from '../middleware/validate.js';
+import { pagination, optionalOneOf, positiveInt, nonNegativeInt } from '../middleware/validate.js';
 import { startScan, getScanTask, listUnmatched } from '../library/scanner.js';
 import { loadConfig } from '../config.js';
 
@@ -55,12 +55,36 @@ export async function registerMediaRoutes(app: FastifyInstance): Promise<void> {
     const media = db.prepare('SELECT * FROM media WHERE id = ?').get(id) as MediaRow | undefined;
     if (!media) throw errors.notFound('影片不存在');
     const episodes = db.prepare(
-      'SELECT id, season, episode_no, title, duration, size_bytes FROM episode WHERE media_id = ? ORDER BY season, episode_no',
+      'SELECT id, season, episode_no, title, duration, size_bytes, width, height FROM episode WHERE media_id = ? ORDER BY season, episode_no',
     ).all(id);
+    const intro_end_sec = (db.prepare('SELECT intro_end_sec FROM media WHERE id = ?').get(id) as
+      | { intro_end_sec: number }).intro_end_sec;
     const categories = db.prepare(
       `SELECT c.id, c.name FROM category c JOIN media_category mc ON mc.category_id = c.id WHERE mc.media_id = ?`,
     ).all(id);
-    return ok({ ...media, episodes, categories });
+    return ok({ ...media, episodes, categories, introEndSec: intro_end_sec ?? 0 });
+  });
+
+  // 片头跳过配置：读取（默认 0 表示不跳过）
+  app.get('/api/v1/media/:id/intro', async (request) => {
+    const id = positiveInt((request.params as { id: string }).id);
+    const row = db.prepare('SELECT intro_end_sec FROM media WHERE id = ?').get(id) as
+      | { intro_end_sec: number }
+      | undefined;
+    if (!row) throw errors.notFound('影片不存在');
+    return ok({ mediaId: id, introEndSec: row.intro_end_sec ?? 0 });
+  });
+
+  // 片头跳过配置：写入，单位为秒；0 表示关闭。上限 7200 秒（2 小时）。
+  app.put('/api/v1/media/:id/intro', async (request) => {
+    const id = positiveInt((request.params as { id: string }).id);
+    const body = request.body as Record<string, unknown>;
+    const sec = nonNegativeInt(body.introEndSec ?? -1, 'introEndSec', 7200);
+    const exists = db.prepare('SELECT 1 FROM media WHERE id = ?').get(id);
+    if (!exists) throw errors.notFound('影片不存在');
+    db.prepare('UPDATE media SET intro_end_sec = ?, updated_at = ? WHERE id = ?')
+      .run(sec, Math.floor(Date.now() / 1000), id);
+    return ok({ mediaId: id, introEndSec: sec });
   });
 
   // 分类树（顶层带子节点）
