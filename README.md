@@ -210,7 +210,7 @@ npm run dev         # 并行启动前后端
 
 ## 许可
 
-版权所有 © 2026 xiaoyu-hue。项目全文以 `GNU General Public License v3.0 或任何更新版本`（SPDX: `GPL-3.0-or-later`）授权；`LICENSE` 文件为未经修改的标准许可全文，以保证 GitHub 等平台能自动识别。
+版权所有 © 2026 xiaoyu-hue。项目全文以 `GNU General Public License v3.0 或任何更新版本`（SPDX: `GPL-3.0-or-later`）授权。`LICENSE` 文件为 GPL-3.0 官方全文，仅在文末官方预留的「如何应用到你的程序」示例处填入本项目版权信息；52 个源文件头部均标注版权与 SPDX 标识。
 
 | 对象 | 许可 | 文件 |
 |---|---|---|
