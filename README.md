@@ -1,5 +1,9 @@
 # 看界
 
+[![Release](https://img.shields.io/github/v/release/xiaoyu-hue/kanjie?style=flat-square&color=2ea043)](https://github.com/xiaoyu-hue/kanjie/releases) ![License](https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square) ![Node](https://img.shields.io/badge/node-%3E%3D22.12-339933?style=flat-square&logo=node.js&logoColor=white)
+
+![TypeScript](https://img.shields.io/badge/TypeScript-7.0-3178C6?style=flat-square&logo=typescript&logoColor=white) ![React](https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=white) ![Vite](https://img.shields.io/badge/Vite-8-646CFF?style=flat-square&logo=vite&logoColor=white) ![Tailwind](https://img.shields.io/badge/Tailwind-4-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white) ![Fastify](https://img.shields.io/badge/Fastify-5-000000?style=flat-square&logo=fastify&logoColor=white) ![SQLite](https://img.shields.io/badge/SQLite-3-003B57?style=flat-square&logo=sqlite&logoColor=white) ![ArtPlayer](https://img.shields.io/badge/ArtPlayer-5-0F8BFF?style=flat-square)
+
 本地优先的影音管理与播放 Web 应用。
 
 它做三件事：把本地视频文件整理成资料库、提供播放与续播、给这套流程做一个在手机和桌面上都合适的界面。它不提供影视内容——不内置片源、不推荐片源、不搜索片源。用户自己放进去什么文件、自己配什么源，就只看什么。
