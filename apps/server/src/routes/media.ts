@@ -49,6 +49,25 @@ export async function registerMediaRoutes(app: FastifyInstance): Promise<void> {
     return ok({ items: rows, total, page, pageSize });
   });
 
+  // 搜索：按片名 / 简介 / 分类名模糊匹配，参数化查询防注入
+  app.get('/api/v1/search', async (request) => {
+    const q = request.query as Record<string, unknown>;
+    const { page, pageSize } = pagination(q);
+    const keyword = typeof q.q === 'string' ? q.q.trim() : '';
+    if (!keyword) return ok({ items: [], total: 0, page, pageSize });
+    const like = `%${keyword.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+    const where = `(m.title LIKE ? ESCAPE '\\' OR m.description LIKE ? ESCAPE '\\'
+      OR EXISTS (SELECT 1 FROM media_category mc JOIN category c ON c.id = mc.category_id
+                 WHERE mc.media_id = m.id AND c.name LIKE ? ESCAPE '\\'))`;
+    const params = [like, like, like];
+    const total = (db.prepare(`SELECT COUNT(*) AS n FROM media m WHERE ${where}`).get(...params) as { n: number }).n;
+    const rows = db.prepare(
+      `SELECT m.* FROM media m WHERE ${where}
+       ORDER BY (m.title LIKE ? ESCAPE '\\') DESC, m.created_at DESC LIMIT ? OFFSET ?`,
+    ).all(...params, like, pageSize, (page - 1) * pageSize) as MediaRow[];
+    return ok({ items: rows, total, page, pageSize });
+  });
+
   // 影片详情（含集数）
   app.get('/api/v1/media/:id', async (request) => {
     const id = positiveInt((request.params as { id: string }).id);

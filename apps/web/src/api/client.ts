@@ -56,6 +56,12 @@ export const api = {
       `/media${qs ? `?${qs}` : ''}`,
     );
   },
+  search: (q: string, pageSize = 100) => {
+    const qs = new URLSearchParams({ q, pageSize: String(pageSize) });
+    return request<{ items: import('./types').RawMedia[]; total: number; page: number; pageSize: number }>(
+      `/search?${qs}`,
+    );
+  },
   getMediaDetail: (id: number) => request<import('./types').MediaDetail>(`/media/${id}`),
   getProgress: () => request<import('./types').ProgressRow[]>('/progress'),
   getEpisodeProgress: (episodeId: number) =>

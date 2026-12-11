@@ -5,7 +5,7 @@
 import { Search, X } from 'lucide-react';
 import { useState } from 'react';
 import { MediaCard } from '@/features/media/MediaCard';
-import { useMediaList } from '@/api/hooks';
+import { useDebounced, useMediaList, useSearch } from '@/api/hooks';
 import type { MediaItem } from '@/api/types';
 import '../pages.css';
 
@@ -16,13 +16,12 @@ export interface SearchPageProps {
 /** 搜索：输入即筛选真实片名与分类，含热门词快捷键。 */
 export function SearchPage({ onOpen }: SearchPageProps): React.ReactNode {
   const [query, setQuery] = useState('');
-  const { data: items = [], isLoading } = useMediaList();
+  const debounced = useDebounced(query.trim(), 300);
+  const { data: results = [], isLoading, isFetching } = useSearch(debounced);
+  const { data: items = [] } = useMediaList();
   const hotWords = items.slice(0, 4).map((i) => i.title);
-  const trimmed = query.trim();
-  const results = trimmed
-    ? items.filter((i) =>
-        i.title.toLowerCase().includes(trimmed.toLowerCase()) || i.category.includes(trimmed))
-    : [];
+  const trimmed = debounced.trim();
+  const waiting = query.trim() !== debounced;
 
   return (
     <main className="kj-page">
@@ -46,7 +45,7 @@ export function SearchPage({ onOpen }: SearchPageProps): React.ReactNode {
           )}
         </label>
 
-        {!trimmed && hotWords.length > 0 && (
+        {!query.trim() && hotWords.length > 0 && (
           <div className="kj-search__hot">
             <h2 className="kj-settings__label">热门搜索</h2>
             <div className="kj-search__hot-words">
@@ -57,10 +56,12 @@ export function SearchPage({ onOpen }: SearchPageProps): React.ReactNode {
           </div>
         )}
 
-        {trimmed && (
+        {query.trim() && (
           <section className="kj-search__results" aria-label="搜索结果">
-            <h2 className="kj-settings__label">找到 {results.length} 个结果</h2>
-            {isLoading ? (
+            <h2 className="kj-settings__label">
+              {isLoading || waiting || isFetching ? '正在搜索…' : `找到 ${results.length} 个结果`}
+            </h2>
+            {(isLoading || waiting || isFetching) ? (
               <p className="kj-page__subtitle">正在搜索…</p>
             ) : results.length > 0 ? (
               <div className="kj-grid">

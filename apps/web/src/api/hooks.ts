@@ -168,6 +168,29 @@ export function useLibraryScan() {
   return { start, task, error, scanning: starting || task?.status === 'running' };
 }
 
+/**
+ * 服务端搜索：关键词经 300ms 防抖后请求 /search，空词不发起请求。
+ * debouncedQuery 供输入框之外显示"正在等待输入"状态用。
+ */
+export function useDebounced(value: string, delay = 300): string {
+  const [debounced, setDebounced] = useState(value);
+  useEffect(() => {
+    const timer = setTimeout(() => setDebounced(value), delay);
+    return () => clearTimeout(timer);
+  }, [value, delay]);
+  return debounced;
+}
+
+/** 服务端关键词搜索，返回展示模型列表。 */
+export function useSearch(query: string) {
+  const keyword = query.trim();
+  return useQuery({
+    queryKey: ['search', keyword],
+    queryFn: async () => (await api.search(keyword)).items.map((m) => toMediaItem(m)),
+    enabled: keyword.length > 0,
+  });
+}
+
 /** 打开详情时按需拉详情并映射（供卡片点击后用） */
 export function useDetailAsItem(id: number | undefined): MediaItem | undefined {
   const { data } = useMediaDetail(id);
