@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from './client';
 import {
-  toMediaItem, progressToItem, detailToItem, type MediaItem, type ScanTask,
+  toMediaItem, progressToItem, detailToItem, type MediaItem, type ScanTask, type FavoriteState,
 } from './types';
 
 /** 首页货架：继续观看 + 最近添加 + 分类货架，全部映射为展示模型。 */
@@ -166,6 +166,57 @@ export function useLibraryScan() {
   };
 
   return { start, task, error, scanning: starting || task?.status === 'running' };
+}
+
+/** 收藏列表：按状态过滤。 */
+export function useFavorites(state?: FavoriteState) {
+  return useQuery({
+    queryKey: ['favorites', state ?? 'all'],
+    queryFn: () => api.getFavorites(state),
+  });
+}
+
+/** 观看历史。 */
+export function useHistory() {
+  return useQuery({ queryKey: ['history'], queryFn: api.getHistory });
+}
+
+/** 设置收藏状态（favorite / watch_later），成功后刷新收藏列表。 */
+export function useSetFavorite() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ mediaId, state }: { mediaId: number; state: FavoriteState }) =>
+      api.setFavorite(mediaId, state),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['favorites'] }),
+  });
+}
+
+/** 取消收藏状态。 */
+export function useRemoveFavorite() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ mediaId, state }: { mediaId: number; state: FavoriteState }) =>
+      api.removeFavorite(mediaId, state),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['favorites'] }),
+  });
+}
+
+/** 删除单条观看历史。 */
+export function useDeleteHistory() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (episodeId: number) => api.deleteHistory(episodeId),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['history', 'progress'] }),
+  });
+}
+
+/** 清空观看历史。 */
+export function useClearHistory() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: api.clearHistory,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['history', 'progress'] }),
+  });
 }
 
 /**

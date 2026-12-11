@@ -64,6 +64,19 @@ export const api = {
   },
   getMediaDetail: (id: number) => request<import('./types').MediaDetail>(`/media/${id}`),
   getProgress: () => request<import('./types').ProgressRow[]>('/progress'),
+  // 收藏与历史（V2）
+  getFavorites: (state?: import('./types').FavoriteState) =>
+    request<import('./types').FavoriteRow[]>(`/favorites${state ? `?state=${state}` : ''}`),
+  setFavorite: (mediaId: number, state: import('./types').FavoriteState) =>
+    request<{ mediaId: number; state: string }>(`/favorites/${mediaId}`, {
+      method: 'PUT', body: JSON.stringify({ state }),
+    }),
+  removeFavorite: (mediaId: number, state: import('./types').FavoriteState) =>
+    request<{ mediaId: number; state: string }>(`/favorites/${mediaId}/${state}`, { method: 'DELETE' }),
+  getHistory: () => request<import('./types').HistoryRow[]>('/history'),
+  deleteHistory: (episodeId: number) =>
+    request<{ episodeId: number }>(`/history/${episodeId}`, { method: 'DELETE' }),
+  clearHistory: () => request<{ deleted: number }>('/history', { method: 'DELETE' }),
   getEpisodeProgress: (episodeId: number) =>
     request<{ episode_id: number; position_sec: number; duration_sec: number | null; completed: number } | null>(
       `/progress/${episodeId}`,

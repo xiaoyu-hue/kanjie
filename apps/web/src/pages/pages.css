@@ -112,6 +112,38 @@
   max-width: 60ch;
 }
 
+.kj-detail__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--kj-space-2);
+  margin: calc(var(--kj-space-6) * -1) 0 var(--kj-space-6);
+}
+
+.kj-detail__fav {
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 var(--kj-space-3);
+  border: 1px solid var(--kj-hairline);
+  border-radius: var(--kj-radius-sm);
+  background: var(--kj-surface);
+  color: var(--kj-text);
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.kj-detail__fav[data-active='true'] {
+  border-color: var(--kj-accent);
+  color: var(--kj-accent);
+  background: var(--kj-accent-soft);
+}
+
+.kj-detail__fav:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
 .kj-episodes {
   display: flex;
   flex-wrap: wrap;
@@ -461,9 +493,56 @@
   gap: var(--kj-space-1);
 }
 
+.kj-profile-section__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-right: var(--kj-space-4);
+}
+
+.kj-profile-section__clear {
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--kj-hairline);
+  border-radius: var(--kj-radius-sm);
+  background: transparent;
+  color: var(--kj-text-muted);
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+.kj-profile-section__clear:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
 .kj-history-item__date {
   font-size: 0.7rem;
   color: var(--kj-text-muted);
+}
+
+.kj-history-item__remove {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--kj-hairline);
+  border-radius: 50%;
+  background: var(--kj-surface);
+  color: var(--kj-text-muted);
+  cursor: pointer;
+}
+
+.kj-history-item__remove:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.kj-history-item {
+  position: relative;
 }
 
 /* ---------- 搜索：清空/热词/结果 ---------- */

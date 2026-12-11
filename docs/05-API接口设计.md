@@ -70,16 +70,18 @@
 
 `protocol` 必须为 `m3u8` 或 `m3u`，否则返回 40001。
 
-### 2.4 收藏与历史（V2）
+### 2.4 收藏与历史（V2，已实现 P4-2）
 
 | 方法 | 路径 | 说明 |
 |---|---|---|
 | GET | `/favorites` | 收藏 / 稍后再看列表（按 `state` 过滤） |
-| PUT | `/favorites/:mediaId` | 设置状态（`favorite` / `watch_later`） |
+| PUT | `/favorites/:mediaId` | 设置状态（`favorite` / `watch_later`），重复返回 40901 |
 | DELETE | `/favorites/:mediaId/:state` | 取消某状态 |
-| GET | `/history` | 观看历史 |
+| GET | `/history` | 观看历史，支持 `sort=recent|title` |
 | DELETE | `/history/:episodeId` | 删除单条历史 |
 | DELETE | `/history` | 清空历史 |
+
+历史直接读取 `watch_progress` 表，不设独立历史表；完成标记与进度共用同一行数据。
 
 ### 2.5 搜索（V2）
 

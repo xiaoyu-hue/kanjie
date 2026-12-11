@@ -6,6 +6,7 @@ import type { FastifyInstance } from 'fastify';
 import { registerMediaRoutes } from './routes/media.js';
 import { registerPlaybackRoutes } from './routes/playback.js';
 import { registerSettingsRoutes } from './routes/settings.js';
+import { registerFavoriteRoutes } from './routes/favorites.js';
 
 /** 路由注册入口：按域挂载。 */
 export async function registerRoutes(app: FastifyInstance): Promise<void> {
@@ -13,4 +14,5 @@ export async function registerRoutes(app: FastifyInstance): Promise<void> {
   await registerMediaRoutes(app);
   await registerPlaybackRoutes(app);
   await registerSettingsRoutes(app);
+  await registerFavoriteRoutes(app);
 }

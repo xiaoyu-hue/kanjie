@@ -65,6 +65,32 @@ export interface EpisodeItem {
   height: number | null;
 }
 
+/** 收藏状态：favorite=收藏，watch_later=稍后再看 */
+export type FavoriteState = 'favorite' | 'watch_later';
+
+/** 收藏条目（后端 favorites 列表行） */
+export interface FavoriteRow {
+  id: number;
+  title: string;
+  type: string;
+  year: number | null;
+  state: FavoriteState;
+  created_at: number;
+}
+
+/** 观看历史条目（后端 history 列表行） */
+export interface HistoryRow {
+  episode_id: number;
+  position_sec: number;
+  duration_sec: number | null;
+  completed: number;
+  updated_at: number;
+  media_id: number;
+  title: string;
+  season: number;
+  episode_no: number;
+}
+
 /** 扫描任务结果（后端 ScanResult 契约） */
 export interface ScanResult {
   scanned: number;
@@ -194,6 +220,11 @@ export function toMediaItem(raw: RawMedia, category?: string): MediaItem {
     description: undefined,
     type: raw.type,
   };
+}
+
+/** 观看历史 → 展示模型（结构与进度行一致，直接复用） */
+export function historyToItem(row: HistoryRow): MediaItem {
+  return progressToItem(row);
 }
 
 /** 续播进度 → 展示模型（带进度与当前集） */
