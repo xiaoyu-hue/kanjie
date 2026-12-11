@@ -5,3 +5,29 @@
  */
 
 /* 应用级布局样式。底部导航样式已迁移至 components/bottom-nav.css（酷安同款玻璃透镜版）。 */
+
+/* 覆盖式子页按需加载占位：覆盖在内容区，居中显示旋转指示。 */
+.kj-page-fallback {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+.kj-page-fallback__spinner {
+  width: 28px;
+  height: 28px;
+  border: 2px solid color-mix(in oklch, var(--text-primary, currentColor) 22%, transparent);
+  border-top-color: var(--accent, currentColor);
+  border-radius: 50%;
+  animation: kj-page-fallback-spin 0.8s linear infinite;
+}
+
+@keyframes kj-page-fallback-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kj-page-fallback__spinner { animation-duration: 2s; }
+}

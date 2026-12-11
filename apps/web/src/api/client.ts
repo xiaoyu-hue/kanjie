@@ -73,6 +73,7 @@ export const api = {
     }),
   removeFavorite: (mediaId: number, state: import('./types').FavoriteState) =>
     request<{ mediaId: number; state: string }>(`/favorites/${mediaId}/${state}`, { method: 'DELETE' }),
+  getStats: () => request<import('./types').WatchStats>('/stats'),
   getHistory: () => request<import('./types').HistoryRow[]>('/history'),
   deleteHistory: (episodeId: number) =>
     request<{ episodeId: number }>(`/history/${episodeId}`, { method: 'DELETE' }),

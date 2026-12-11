@@ -291,3 +291,30 @@ function formatWhen(unix: number): string {
   if (diff < 604800) return `${Math.floor(diff / 86400)} 天前`;
   return new Date(unix * 1000).toLocaleDateString('zh-CN');
 }
+
+/** 观影统计（V3）：来自后端 /stats，数据源为观看进度表。 */
+export interface WatchStats {
+  /** 累计观看秒数（精确） */
+  totalWatchedSec: number;
+  /** 有进度记录的集数 */
+  totalEpisodes: number;
+  /** 已看完的集数 */
+  completedEpisodes: number;
+  /** 涉及的作品数 */
+  mediaCount: number;
+  /** 最近一次观看时间（unix 秒），无记录为 null */
+  lastWatchedAt: number | null;
+  /** 最近 7 天观看趋势：按天累计的观看秒数（趋势近似，非精确增量） */
+  daily: Array<{ day: string; sec: number }>;
+  /** 作品观看排行（前 8） */
+  top: Array<{ media_id: number; title: string; sec: number; episodes: number }>;
+}
+
+/** 秒数转成「X 小时 Y 分」文案。 */
+export function formatDuration(totalSec: number): string {
+  const hours = Math.floor(totalSec / 3600);
+  const minutes = Math.floor((totalSec % 3600) / 60);
+  if (hours > 0) return `${hours} 小时 ${minutes} 分`;
+  if (minutes > 0) return `${minutes} 分钟`;
+  return `${totalSec} 秒`;
+}

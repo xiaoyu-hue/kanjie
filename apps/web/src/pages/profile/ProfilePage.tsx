@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // 完整许可见项目根目录 LICENSE。
 
-import { BookmarkPlus, ChevronRight, Clock3, Heart, Settings2, Trash2 } from 'lucide-react';
+import { BarChart3, BookmarkPlus, ChevronRight, Clock3, Heart, Settings2, Trash2 } from 'lucide-react';
 import { MediaCard } from '@/features/media/MediaCard';
 import {
   useFavorites, useHistory, useRemoveFavorite, useDeleteHistory, useClearHistory,
@@ -14,6 +14,7 @@ import '../pages.css';
 
 export interface ProfilePageProps {
   onSettings: () => void;
+  onStats: () => void;
   onOpen: (item: MediaItem) => void;
 }
 
@@ -31,7 +32,7 @@ function favoriteToItem(row: { id: number; title: string; type: string; year: nu
 }
 
 /** 我的：观看历史（可删）、收藏、稍后再看、设置入口。 */
-export function ProfilePage({ onSettings, onOpen }: ProfilePageProps): React.ReactNode {
+export function ProfilePage({ onSettings, onStats, onOpen }: ProfilePageProps): React.ReactNode {
   const { data: favorites = [], isLoading: favLoading } = useFavorites();
   const { data: history = [], isLoading } = useHistory();
   const removeFavorite = useRemoveFavorite();
@@ -117,6 +118,11 @@ export function ProfilePage({ onSettings, onOpen }: ProfilePageProps): React.Rea
       </section>
 
       <div className="kj-profile">
+        <button type="button" className="kj-profile__row" onClick={onStats}>
+          <BarChart3 size={20} aria-hidden="true" />
+          <span>观影统计</span>
+          <ChevronRight size={18} aria-hidden="true" />
+        </button>
         <button type="button" className="kj-profile__row" onClick={onSettings}>
           <Settings2 size={20} aria-hidden="true" />
           <span>设置</span>

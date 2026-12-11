@@ -86,6 +86,7 @@ export function useReportProgress() {
     }) => api.reportProgress(episodeId, { positionSec, durationSec, completed }),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['progress'] });
+      void qc.invalidateQueries({ queryKey: ['stats'] });
       void qc.invalidateQueries({ queryKey: ['home', 'rows'] });
     },
   });
@@ -202,6 +203,11 @@ export function useFavorites(state?: FavoriteState) {
 /** 观看历史。 */
 export function useHistory() {
   return useQuery({ queryKey: ['history'], queryFn: api.getHistory });
+}
+
+/** 观影统计（V3）。进度上报成功后会随 ['progress'] 一并刷新。 */
+export function useStats() {
+  return useQuery({ queryKey: ['stats'], queryFn: api.getStats });
 }
 
 /** 设置收藏状态（favorite / watch_later），成功后刷新收藏列表。 */

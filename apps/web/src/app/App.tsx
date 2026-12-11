@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // 完整许可见项目根目录 LICENSE。
 
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { AppHeader } from '@/components/AppHeader';
 import { BottomNav, type TabName } from '@/components/BottomNav';
 import type { MediaItem } from '@/api/types';
@@ -10,14 +10,27 @@ import { HomePage } from '@/pages/home/HomePage';
 import { LibraryPage } from '@/pages/library/LibraryPage';
 import { FollowingPage } from '@/pages/following/FollowingPage';
 import { ProfilePage } from '@/pages/profile/ProfilePage';
-import { SearchPage } from '@/pages/search/SearchPage';
-import { SettingsPage } from '@/pages/settings/SettingsPage';
-import { SourcesPage } from '@/pages/sources/SourcesPage';
-import { DetailPage } from '@/pages/detail/DetailPage';
-import { PlayerPage } from '@/pages/player/PlayerPage';
-import { SourcePlayerPage } from '@/pages/player/SourcePlayerPage';
 import type { Source } from '@/api/types';
 import './app.css';
+
+// 覆盖式子页按需加载：播放器相关的 artplayer / hls.js 体积较大，
+// 拆成独立 chunk 后不进入首屏主包。四个常驻 tab 保持静态导入以保证首屏速度。
+const SearchPage = lazy(() => import('@/pages/search/SearchPage').then((m) => ({ default: m.SearchPage })));
+const SettingsPage = lazy(() => import('@/pages/settings/SettingsPage').then((m) => ({ default: m.SettingsPage })));
+const SourcesPage = lazy(() => import('@/pages/sources/SourcesPage').then((m) => ({ default: m.SourcesPage })));
+const DetailPage = lazy(() => import('@/pages/detail/DetailPage').then((m) => ({ default: m.DetailPage })));
+const PlayerPage = lazy(() => import('@/pages/player/PlayerPage').then((m) => ({ default: m.PlayerPage })));
+const SourcePlayerPage = lazy(() => import('@/pages/player/SourcePlayerPage').then((m) => ({ default: m.SourcePlayerPage })));
+const StatsPage = lazy(() => import('@/pages/stats/StatsPage').then((m) => ({ default: m.StatsPage })));
+
+/** 子页加载时的占位，避免切换时白屏；尊重减少动画偏好。 */
+function PageFallback() {
+  return (
+    <div className="kj-page-fallback" role="status" aria-label="页面加载中">
+      <span className="kj-page-fallback__spinner" aria-hidden="true" />
+    </div>
+  );
+}
 
 type Overlay =
   | { name: 'detail'; item: MediaItem }
@@ -25,6 +38,7 @@ type Overlay =
   | { name: 'search' }
   | { name: 'settings' }
   | { name: 'sources' }
+  | { name: 'stats' }
   | { name: 'sourcePlayer'; source: Source };
 
 const tabTitles: Record<TabName, string> = {
@@ -52,9 +66,11 @@ export default function App(): React.ReactNode {
         ? '搜索'
         : overlay.name === 'sources'
           ? '片源管理'
-          : overlay.name === 'sourcePlayer'
-            ? overlay.source.title
-            : '设置'
+          : overlay.name === 'stats'
+            ? '观影统计'
+            : overlay.name === 'sourcePlayer'
+              ? overlay.source.title
+              : '设置'
     : null;
 
   return (
@@ -73,17 +89,24 @@ export default function App(): React.ReactNode {
       {overlay === null && tab === 'library' && <LibraryPage onOpen={openDetail} />}
       {overlay === null && tab === 'following' && <FollowingPage onOpen={openDetail} />}
       {overlay === null && tab === 'profile' && (
-        <ProfilePage onSettings={() => setOverlay({ name: 'settings' })} onOpen={openDetail} />
+        <ProfilePage
+          onSettings={() => setOverlay({ name: 'settings' })}
+          onStats={() => setOverlay({ name: 'stats' })}
+          onOpen={openDetail}
+        />
       )}
 
-      {overlay?.name === 'search' && <SearchPage onOpen={openDetail} />}
-      {overlay?.name === 'settings' && <SettingsPage onSources={() => setOverlay({ name: 'sources' })} />}
-      {overlay?.name === 'sources' && <SourcesPage onPlay={openSourcePlayer} />}
-      {overlay?.name === 'detail' && <DetailPage item={overlay.item} onPlay={openPlayer} />}
-      {overlay?.name === 'player' && <PlayerPage item={overlay.item} episode={overlay.episode} onBack={closeOverlay} />}
-      {overlay?.name === 'sourcePlayer' && (
-        <SourcePlayerPage source={overlay.source} onBack={closeOverlay} />
-      )}
+      <Suspense fallback={<PageFallback />}>
+        {overlay?.name === 'search' && <SearchPage onOpen={openDetail} />}
+        {overlay?.name === 'settings' && <SettingsPage onSources={() => setOverlay({ name: 'sources' })} />}
+        {overlay?.name === 'sources' && <SourcesPage onPlay={openSourcePlayer} />}
+        {overlay?.name === 'stats' && <StatsPage />}
+        {overlay?.name === 'detail' && <DetailPage item={overlay.item} onPlay={openPlayer} />}
+        {overlay?.name === 'player' && <PlayerPage item={overlay.item} episode={overlay.episode} onBack={closeOverlay} />}
+        {overlay?.name === 'sourcePlayer' && (
+          <SourcePlayerPage source={overlay.source} onBack={closeOverlay} />
+        )}
+      </Suspense>
 
       {overlay === null && <BottomNav tab={tab} onChange={setTab} />}
     </>
