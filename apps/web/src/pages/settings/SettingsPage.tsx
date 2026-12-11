@@ -27,8 +27,12 @@ const glassOptions: Array<{ value: GlassLevel; label: string; desc: string; icon
   { value: 'ultra', label: '极致', desc: '折射高光，高性能设备', icon: Sparkles },
 ];
 
-/** 设置：主题 / 强调色 / 玻璃档位实时切换；媒体库扫描；源管理入口占位。 */
-export function SettingsPage(): React.ReactNode {
+export interface SettingsPageProps {
+  onSources: () => void;
+}
+
+/** 设置：主题 / 强调色 / 玻璃档位实时切换；媒体库扫描；源管理入口。 */
+export function SettingsPage({ onSources }: SettingsPageProps): React.ReactNode {
   const { theme, setTheme, accent, setAccent, glass, setGlass } = useTheme();
   const { start, task, error, scanning } = useLibraryScan();
 
@@ -132,10 +136,9 @@ export function SettingsPage(): React.ReactNode {
 
         <section className="kj-settings__group" aria-label="片源">
           <h2 className="kj-settings__label">片源</h2>
-          <button type="button" className="kj-profile__row" disabled aria-disabled="true">
+          <button type="button" className="kj-profile__row" onClick={onSources}>
             <WandSparkles size={18} aria-hidden="true" />
-            <span>管理本地目录与外部源</span>
-            <span className="kj-settings__soon">即将开放</span>
+            <span>管理外部源</span>
             <ArrowRight size={16} aria-hidden="true" />
           </button>
         </section>

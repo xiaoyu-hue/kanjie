@@ -78,6 +78,16 @@ export interface FavoriteRow {
   created_at: number;
 }
 
+/** 外部源条目 */
+export interface Source {
+  id: number;
+  title: string;
+  url: string;
+  protocol: 'm3u8' | 'm3u';
+  status: string;
+  created_at?: number;
+}
+
 /** 观看历史条目（后端 history 列表行） */
 export interface HistoryRow {
   episode_id: number;

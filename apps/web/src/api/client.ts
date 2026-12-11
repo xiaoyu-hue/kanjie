@@ -86,6 +86,13 @@ export const api = {
       method: 'PUT',
       body: JSON.stringify(body),
     }),
+  // 外部源管理（V2）
+  getSources: () => request<import('./types').Source[]>('/sources'),
+  addSource: (body: { title: string; url: string; protocol: 'm3u8' | 'm3u' }) =>
+    request<import('./types').Source>('/sources', { method: 'POST', body: JSON.stringify(body) }),
+  deleteSource: (id: number) => request<{ id: number }>(`/sources/${id}`, { method: 'DELETE' }),
+  getSourceStream: (id: number) =>
+    request<{ id: number; url: string; protocol: string }>(`/stream/source/${id}`),
   getSettings: () => request<import('./types').Settings>('/settings'),
   saveSettings: (body: Partial<Pick<import('./types').Settings, 'theme' | 'accent'>>) =>
     request<import('./types').Settings>('/settings', { method: 'PUT', body: JSON.stringify(body) }),

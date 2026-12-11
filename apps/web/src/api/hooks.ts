@@ -168,6 +168,29 @@ export function useLibraryScan() {
   return { start, task, error, scanning: starting || task?.status === 'running' };
 }
 
+/** 外部源列表。 */
+export function useSources() {
+  return useQuery({ queryKey: ['sources'], queryFn: api.getSources });
+}
+
+/** 新增外部源。 */
+export function useAddSource() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { title: string; url: string; protocol: 'm3u8' | 'm3u' }) => api.addSource(body),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['sources'] }),
+  });
+}
+
+/** 删除外部源。 */
+export function useDeleteSource() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => api.deleteSource(id),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['sources'] }),
+  });
+}
+
 /** 收藏列表：按状态过滤。 */
 export function useFavorites(state?: FavoriteState) {
   return useQuery({
