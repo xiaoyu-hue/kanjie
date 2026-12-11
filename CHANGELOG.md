@@ -6,6 +6,10 @@
 
 ## [未发布]
 
+## [1.1.0] - 2026-12-11
+
+在 1.0.0 的 V1 主链路之上，补齐 V2「好用」与 V3「惊喜」能力，并完成代码分割与全量质量终检。单机自托管、不设账号与 token 的定位不变。
+
 ### 新增
 
 - **扫描入口**：设置页新增「媒体库」分组与「扫描媒体目录」按钮，点击后触发真实扫描、轮询任务进度并显示结果（扫描文件数、新增作品/集数/字幕、未识别数），完成后自动刷新首页与资料库。此前导入影片必须手动调用 curl 接口，现已无需命令行操作。
@@ -21,6 +25,14 @@
 - 扫描相关的 API 类型（`ScanResult`、`ScanTask`）在前端契约中由 `unknown` 改为精确定义。
 - README 补充动态版本徽章、许可徽章与七项技术栈徽章。
 - **代码分割**：把搜索/设置/片源/详情/两个播放器/统计等覆盖式子页改为 `React.lazy` 按需加载，首屏主包由约 1068 kB（gzip 329 kB）降至约 390 kB（gzip 127 kB）；artplayer、hls.js、Recharts 均不再进入首屏。播放器真实播放回归验证通过。
+
+### 验收
+
+- `npm run typecheck`、`npm run build` 通过（构建仅有非首屏 chunk 的体积提示，非错误）。
+- 浏览器实测累计通过：V2 搜索 6/6、收藏与历史 15/15、片源管理 11/11。
+- P6 质量终检 22/22：375/768/1440 三档零横向溢出、零控制台错误、主链路、无障碍标签、路径穿越与非法协议（rtmp 返回 40001）均通过。
+- 代码分割回归 8/8，播放器真实播放（readyState=4）无回归；V3 观影统计 10/10，深浅主题自适应正确。
+- README、CHANGELOG、实施计划 docs/03 已同步到真实能力边界。
 
 ---
 
@@ -72,5 +84,6 @@
 
 ---
 
-[未发布]: https://github.com/xiaoyu-hue/kanjie/compare/v1.0.0...HEAD
+[未发布]: https://github.com/xiaoyu-hue/kanjie/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/xiaoyu-hue/kanjie/releases/tag/v1.1.0
 [1.0.0]: https://github.com/xiaoyu-hue/kanjie/releases/tag/v1.0.0

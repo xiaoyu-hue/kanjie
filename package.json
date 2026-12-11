@@ -1,8 +1,11 @@
 {
   "name": "kanjie",
   "private": true,
-  "version": "1.0.0",
-  "workspaces": ["apps/*", "packages/*"],
+  "version": "1.1.0",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
   "scripts": {
     "dev": "node dev.mjs",
     "build": "npm run build --workspace @kanjie/web && npm run build --workspace @kanjie/server",
