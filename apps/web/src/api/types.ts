@@ -65,6 +65,23 @@ export interface EpisodeItem {
   height: number | null;
 }
 
+/** 扫描任务结果（后端 ScanResult 契约） */
+export interface ScanResult {
+  scanned: number;
+  mediaCreated: number;
+  episodesCreated: number;
+  subtitlesCreated: number;
+  unmatched: number;
+}
+
+/** 扫描任务状态（进程内任务，重启清零） */
+export interface ScanTask {
+  id: string;
+  status: 'running' | 'done' | 'failed';
+  result: ScanResult | null;
+  error: string | null;
+}
+
 /** 外挂字幕轨（后端扫描同名文件得到） */
 export interface SubtitleTrack {
   id: number;

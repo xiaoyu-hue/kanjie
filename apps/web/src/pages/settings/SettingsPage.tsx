@@ -3,9 +3,11 @@
 // 完整许可见项目根目录 LICENSE。
 
 import {
-  ArrowRight, CircleOff, Droplets, Moon, Sparkles, Sun, SunMoon, WandSparkles,
+  ArrowRight, CircleAlert, CircleCheck, CircleOff, Droplets, LoaderCircle, Moon,
+  RefreshCw, Sparkles, Sun, SunMoon, WandSparkles,
 } from 'lucide-react';
 import { useTheme, type AccentKind, type GlassLevel, type ThemeMode } from '@/app/ThemeProvider';
+import { useLibraryScan } from '@/api/hooks';
 import '../pages.css';
 
 const themeOptions: Array<{ value: ThemeMode; label: string; icon: typeof Sun }> = [
@@ -25,9 +27,10 @@ const glassOptions: Array<{ value: GlassLevel; label: string; desc: string; icon
   { value: 'ultra', label: '极致', desc: '折射高光，高性能设备', icon: Sparkles },
 ];
 
-/** 设置：主题 / 强调色 / 玻璃档位实时切换；源管理入口占位（P2 接入）。 */
+/** 设置：主题 / 强调色 / 玻璃档位实时切换；媒体库扫描；源管理入口占位。 */
 export function SettingsPage(): React.ReactNode {
   const { theme, setTheme, accent, setAccent, glass, setGlass } = useTheme();
+  const { start, task, error, scanning } = useLibraryScan();
 
   return (
     <main className="kj-page">
@@ -94,6 +97,36 @@ export function SettingsPage(): React.ReactNode {
                 <span className="kj-settings__glass-check" aria-hidden="true" />
               </button>
             ))}
+          </div>
+        </section>
+
+        <section className="kj-settings__group" aria-label="媒体库">
+          <h2 className="kj-settings__label">媒体库</h2>
+          <p className="kj-settings__hint">把视频文件放进媒体目录后，点下面的按钮扫描入库。</p>
+          <button
+            type="button"
+            className="kj-profile__row kj-settings__scan-btn"
+            disabled={scanning}
+            aria-disabled={scanning}
+            onClick={() => void start()}
+          >
+            {scanning ? <LoaderCircle size={18} className="kj-spin" aria-hidden="true" /> : <RefreshCw size={18} aria-hidden="true" />}
+            <span>{scanning ? '正在扫描…' : '扫描媒体目录'}</span>
+          </button>
+          <div className="kj-settings__scan-feedback" role="status" aria-live="polite">
+            {error && (
+              <p className="kj-settings__scan-error"><CircleAlert size={16} aria-hidden="true" />{error}</p>
+            )}
+            {task?.status === 'done' && task.result && (
+              <p className="kj-settings__scan-done">
+                <CircleCheck size={16} aria-hidden="true" />
+                扫描 {task.result.scanned} 个文件，新增 {task.result.mediaCreated} 部作品 / {task.result.episodesCreated} 集 / {task.result.subtitlesCreated} 条字幕
+                {task.result.unmatched > 0 ? `，${task.result.unmatched} 个未识别` : ''}
+              </p>
+            )}
+            {task?.status === 'failed' && (
+              <p className="kj-settings__scan-error"><CircleAlert size={16} aria-hidden="true" />扫描失败：{task.error}</p>
+            )}
           </div>
         </section>
 

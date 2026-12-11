@@ -2,10 +2,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // 完整许可见项目根目录 LICENSE。
 
+import { useEffect, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from './client';
 import {
-  toMediaItem, progressToItem, detailToItem, type MediaItem,
+  toMediaItem, progressToItem, detailToItem, type MediaItem, type ScanTask,
 } from './types';
 
 /** 首页货架：继续观看 + 最近添加 + 分类货架，全部映射为展示模型。 */
@@ -108,6 +109,63 @@ export function useSaveIntro(mediaId: number) {
       void qc.invalidateQueries({ queryKey: ['media', mediaId] });
     },
   });
+}
+
+/**
+ * 媒体库扫描：触发扫描后轮询任务状态，完成后让资料相关缓存失效。
+ * 轮询在组件卸载时清理，避免对已卸载组件 setState。
+ */
+export function useLibraryScan() {
+  const queryClient = useQueryClient();
+  const [task, setTask] = useState<ScanTask | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [starting, setStarting] = useState(false);
+
+  useEffect(() => {
+    if (!task || task.status !== 'running') return;
+    let cancelled = false;
+    let timer: ReturnType<typeof setTimeout>;
+    const poll = async () => {
+      try {
+        const next = await api.getScanTask(task.id);
+        if (cancelled) return;
+        setTask(next);
+        if (next.status === 'done') {
+          // 扫描完成后刷新所有依赖媒体库的视图
+          await Promise.all([
+            queryClient.invalidateQueries({ queryKey: ['home', 'rows'] }),
+            queryClient.invalidateQueries({ queryKey: ['media', 'all'] }),
+            queryClient.invalidateQueries({ queryKey: ['categories'] }),
+          ]);
+          return;
+        }
+        if (next.status === 'failed') return;
+        timer = setTimeout(poll, 900);
+      } catch {
+        if (!cancelled) {
+          setError('扫描状态查询失败，请稍后重试');
+          setTask(null);
+        }
+      }
+    };
+    void poll();
+    return () => { cancelled = true; clearTimeout(timer); };
+  }, [task?.id, task?.status, queryClient]);
+
+  const start = async () => {
+    setError(null);
+    setStarting(true);
+    try {
+      const { taskId } = await api.scan();
+      setTask({ id: taskId, status: 'running', result: null, error: null });
+    } catch (e) {
+      setError(e instanceof Error ? e.message : '无法启动扫描');
+    } finally {
+      setStarting(false);
+    }
+  };
+
+  return { start, task, error, scanning: starting || task?.status === 'running' };
 }
 
 /** 打开详情时按需拉详情并映射（供卡片点击后用） */

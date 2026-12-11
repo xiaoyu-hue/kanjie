@@ -87,6 +87,6 @@ export const api = {
     request<{ width: number; height: number } | null>(`/episode/${episodeId}/probe`, json({})),
   scan: () => request<{ taskId: string }>('/library/scan', json({})),
   getScanTask: (taskId: string) =>
-    request<{ id: string; status: string; result: unknown; error: string | null }>(`/library/scan/${taskId}`),
+    request<import('./types').ScanTask>(`/library/scan/${taskId}`),
   streamEpisodeUrl: (episodeId: number) => `${BASE}/stream/episode/${episodeId}`,
 };

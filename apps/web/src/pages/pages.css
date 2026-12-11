@@ -590,6 +590,51 @@
   border: 6px solid var(--kj-accent);
 }
 
+/* 媒体库扫描入口 */
+.kj-settings__scan-btn:disabled {
+  opacity: 0.7;
+  cursor: default;
+}
+
+.kj-settings__scan-feedback {
+  min-height: 20px;
+  margin-top: var(--kj-space-2);
+}
+
+.kj-settings__scan-feedback p {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0;
+  font-size: 0.78rem;
+  line-height: 1.5;
+}
+
+.kj-settings__scan-feedback svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.kj-settings__scan-done {
+  color: var(--kj-accent);
+}
+
+.kj-settings__scan-error {
+  color: oklch(0.6 0.17 25);
+}
+
+.kj-spin {
+  animation: kj-spin 1s linear infinite;
+}
+
+@keyframes kj-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kj-spin { animation: none; }
+}
+
 .kj-settings__soon {
   margin-left: auto;
   font-size: 0.7rem;
