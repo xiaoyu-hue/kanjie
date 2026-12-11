@@ -263,6 +263,46 @@ npm run dev         # 并行启动前后端
 
 GPL-3.0-or-later 是强 copyleft 许可：分发基于本项目的衍生作品时，须以相同许可开源全部源码，并保留版权与许可声明。文档采用 CC BY-SA 4.0，允许复制、修改与商用，但需署名、标明修改，并以相同许可分享演绎版本。项目依赖的第三方组件不做版权声索，各自许可证随 npm 包分发。各源文件头部统一标注版权与 SPDX 许可标识。
 
+## 开源致谢
+
+看界站在开源社区的肩膀上。没有这些项目的工作，就不会有它。本节按"直接使用""思路参考""测试素材"三类列出，措辞如实区分——**"参考"不等于"包含其代码"**。完整的 253 个依赖包及其许可证见 `THIRD_PARTY_NOTICES.md`。
+
+**直接使用的核心项目**（以 npm 依赖形式引入，保留各自许可证）：
+
+| 项目 | 用途 | 许可证 |
+|---|---|---|
+| [React](https://react.dev/) / [React DOM](https://react.dev/) | 前端 UI 框架 | MIT |
+| [TypeScript](https://www.typescriptlang.org/) | 前后端类型系统 | Apache-2.0 |
+| [Vite](https://vite.dev/) / [Rolldown](https://rolldown.rs/) | 前端构建与打包 | MIT |
+| [Tailwind CSS](https://tailwindcss.com/) | 样式基础 | MIT |
+| [Base UI](https://base-ui.com/) | 无障碍组件底层（经 shadcn/ui 方式使用） | MIT |
+| [Motion](https://motion.dev/) | 动效与弹簧交互 | MIT |
+| [lucide-react](https://lucide.dev/) | 图标 | ISC |
+| [ArtPlayer](https://artplayer.org/) | 视频播放内核 | MIT |
+| [hls.js](https://github.com/video-dev/hls.js) | M3U8 流解码 | Apache-2.0 |
+| [Recharts](https://recharts.org/) | 观影统计图表 | MIT |
+| [TanStack Query](https://tanstack.com/query) | 服务端数据缓存 | MIT |
+| [Fastify](https://fastify.dev/) | 后端 HTTP 框架 | MIT |
+| [better-sqlite3](https://github.com/WiseLibs/better-sqlite3) | SQLite 驱动 | MIT |
+| [guessit-js](https://github.com/TheFallingFox/guessit-js) | 复杂命名解析兜底 | LGPL-3.0 |
+| [tsx](https://tsx.is/) | TypeScript 运行 | MIT |
+
+**思路参考的项目**（借鉴设计或流程思路，未引入其代码，不构成本项目的衍生作品）：
+
+| 项目 | 参考点 |
+|---|---|
+| [Jellyfin](https://jellyfin.org/) | 媒体库刮削与剧集识别的完整流程 |
+| [Streama](https://github.com/streamaserver/streama) | 界面组织与"大厂气质"的呈现方式 |
+| [Stremio](https://www.stremio.com/) | 把外部源抽象为"接口"的设计思想（不采用其内容聚合模式） |
+| [弄文影视（nowen-video）](https://github.com/nowen-video/nowen-video) | 中文命名场景与刮削思路 |
+| [Glisse](https://github.com/0kzh/glisse) 等开源液态玻璃实现 | 折射、色散与玻璃交互的实现思路；本项目玻璃组件为自研封装 |
+
+本项目坚持不内置、不推荐、不聚合片源；上表中的聚合型项目仅作架构与界面参考，其代码与片源均未进入本仓库。
+
+**测试素材致谢**：开发验证所用的公共测试片为 Blender 基金会开放电影项目 [Sintel](https://durian.blender.org/)（© Blender Foundation / durian.blender.org，以 [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) 授权）。该素材仅用于本地测试、放在 `data/media/` 且已 gitignore，不随仓库分发。感谢 Blender 基金会以开放许可发布这部短片。
+
+选型依据的完整调研记录见 `docs/09-开源调研与选型依据.md`。
+
 ## 文档索引
 
 | 文档 | 内容 |
