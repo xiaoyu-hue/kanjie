@@ -13,7 +13,9 @@ services:
     plan: free
     region: singapore
     branch: main
-    buildCommand: npm install && npm run build
+    # Render 注入 NODE_ENV=production 时 npm 默认跳过 devDependencies，
+    # 但打包需要 vite / typescript 等开发依赖；显式包含，否则构建失败。
+    buildCommand: npm install --include=dev && npm run build
     startCommand: ./node_modules/.bin/tsx apps/server/src/server.ts
     healthCheckPath: /health
     envVars:
