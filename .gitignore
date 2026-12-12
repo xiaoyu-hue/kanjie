@@ -13,4 +13,4 @@ npm-debug.log*
 .screenshots/
 data/media/
 data/*.settings.json
-.cloudstudio/
+.cloudstudio
