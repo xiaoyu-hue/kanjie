@@ -66,7 +66,7 @@
 | 代码分割回归 | 8/8 | 四 tab、搜索、设置懒加载正常，播放器真实播放无回归 |
 | V3 观影统计 | 10/10 | 入口、总览卡片、Recharts 趋势图（7 根柱）、作品排行、真实数据、深浅主题自适应 |
 
-`npm run typecheck`、`npm run build` 全程通过。代码分割后首屏主包由 1068 kB 降至约 390 kB（gzip 由 329 kB 降至 127 kB）。测试片源为 ffmpeg 本地短片，以及 Blender 基金会开放许可的 Sintel 预告片（CC BY 3.0，854×480、52 秒），均放在 `data/media/`，已 gitignore，不进仓库。
+`npm run typecheck`、`npm run build` 全程通过。代码分割后首屏主包由 1068 kB 降至约 390 kB（gzip 由 329 kB 降至 127 kB）。测试片源为 Blender 基金会开放许可的 Sintel 预告片（CC BY 3.0，854×480、52 秒）：个人本地使用时放在 `data/media/`（已 gitignore）；同一部素材的副本另存于 `demo/media/` 随仓库分发，供无状态平台自动恢复演示站。
 
 ## 环境要求
 
@@ -172,7 +172,9 @@ curl http://localhost:3000/api/v1/library/scan/<taskId>
 │           └── routes/       # 媒体、播放、设置、收藏历史、统计路由
 ├── packages/shared/          # 前后端共享类型
 ├── docs/                     # 产品与工程文档
+├── demo/                     # 演示种子：随仓库分发的 Sintel 素材与 seed.sql
 ├── data/                     # 本地数据库与测试媒体（已 gitignore）
+├── render.yaml               # Render 免费档一键部署配置（Blueprint）
 └── dev.mjs                   # 并行启动前后端
 ```
 
@@ -226,7 +228,7 @@ Base URL 为 `/api/v1`。除视频流外，响应统一为 `{ "code": 0, "messag
 
 分辨率探测依赖 `ffprobe`（随 ffmpeg 提供），在扫描入库时对新集数执行；探测失败写 NULL，不阻断入库，之后可通过 `/episode/:id/probe` 补探测。缺少 ffprobe 时不影响播放，仅画质面板显示"未知"。
 
-媒体根目录中的文件路径以相对路径入库，读取时经过路径安全检查，客户端无法直接传绝对路径，越界与穿越构造会被拒绝。数据库文件、设置文件、测试媒体和截图都在 `.gitignore` 中，不会提交到仓库。
+媒体根目录中的文件路径以相对路径入库，读取时经过路径安全检查，客户端无法直接传绝对路径，越界与穿越构造会被拒绝。个人数据目录 `data/`（数据库、测试媒体、截图）在 `.gitignore` 中，不会提交到仓库；唯一例外是 `demo/` 中的演示素材与种子 SQL，它们随仓库分发，供无状态平台重启后自动恢复演示站。
 
 ## 校验
 
@@ -299,7 +301,7 @@ GPL-3.0-or-later 是强 copyleft 许可：分发基于本项目的衍生作品�
 
 本项目坚持不内置、不推荐、不聚合片源；上表中的聚合型项目仅作架构与界面参考，其代码与片源均未进入本仓库。
 
-**测试素材致谢**：开发验证所用的公共测试片为 Blender 基金会开放电影项目 [Sintel](https://durian.blender.org/)（© Blender Foundation / durian.blender.org，以 [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) 授权）。该素材仅用于本地测试、放在 `data/media/` 且已 gitignore，不随仓库分发。感谢 Blender 基金会以开放许可发布这部短片。
+**测试素材致谢**：开发验证所用的公共测试片为 Blender 基金会开放电影项目 [Sintel](https://durian.blender.org/)（© Blender Foundation / durian.blender.org，以 [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) 授权）。该素材用于本地测试（`data/media/`，已 gitignore）与云端演示站自动恢复（`demo/media/`，随仓库分发），两处均为同一部素材的副本，未作修改并保留原署名。感谢 Blender 基金会以开放许可发布这部短片。
 
 选型依据的完整调研记录见 `docs/09-开源调研与选型依据.md`。
 

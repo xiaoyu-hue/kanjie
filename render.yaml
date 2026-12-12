@@ -1,0 +1,24 @@
+# Copyright (C) 2026 xiaoyu-hue
+# SPDX-License-Identifier: GPL-3.0-or-later
+# 完整许可见项目根目录 LICENSE。
+#
+# Render Blueprint —— 看界演示站的一键部署配置。
+# 部署方式：Render 控制台 → New → Blueprint → 指向本仓库 → 自动读取此文件。
+# 说明：免费档无持久磁盘，服务重启后由 demo-seed.ts 自动恢复演示数据（Sintel 短片）。
+
+services:
+  - type: web
+    name: kanjie
+    runtime: node
+    plan: free
+    region: singapore
+    branch: main
+    buildCommand: npm install && npm run build
+    startCommand: ./node_modules/.bin/tsx apps/server/src/server.ts
+    healthCheckPath: /health
+    envVars:
+      - key: HOST
+        value: 0.0.0.0
+      # PORT 由 Render 自动注入，config.ts 会读取
+      - key: NODE_ENV
+        value: production
