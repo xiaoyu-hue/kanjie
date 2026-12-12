@@ -6,9 +6,10 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import Artplayer from 'artplayer';
 import {
-  ArrowLeft, Check, List, Maximize2, Pause, Play, Settings2,
+  ArrowLeft, Check, List, Pause, Play, RotateCw, Settings2,
   SkipBack, SkipForward, Subtitles, Sun, Volume2, X,
 } from 'lucide-react';
+import { enterLandscapeFullscreen, exitLandscapeFullscreen, isFullscreen } from './fullscreen';
 import { api } from '@/api/client';
 import {
   useMediaDetail, useReportProgress, useSubtitles, useSaveIntro,
@@ -85,6 +86,7 @@ export function PlayerPage({ item, episode, onBack }: PlayerPageProps): ReactNod
   const artRef = useRef<Artplayer | null>(null);
   const artBoxRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
+  const playerRef = useRef<HTMLElement>(null);
   const gesture = useRef<{
     x: number; y: number; value: number; kind: GestureKind;
     w: number; h: number; left: number; moved: boolean;
@@ -332,9 +334,14 @@ export function PlayerPage({ item, episode, onBack }: PlayerPageProps): ReactNod
     try { stageRef.current?.releasePointerCapture(e.pointerId); } catch { /* 指针已释放 */ }
   };
 
+  // 一键横屏：请求全屏后尝试锁横屏；iOS 等不支持方向锁时优雅退化为普通全屏
   const toggleFullscreen = () => {
-    const art = artRef.current;
-    if (art) art.fullscreen = !art.fullscreen;
+    if (isFullscreen()) {
+      void exitLandscapeFullscreen();
+      return;
+    }
+    // 全屏整个播放器容器，保证顶部栏与控制栏（含本按钮）在全屏后依然可见可点
+    if (playerRef.current) void enterLandscapeFullscreen(playerRef.current);
   };
 
   const seekByClick = (e: React.MouseEvent<HTMLDivElement>) => {
@@ -346,7 +353,7 @@ export function PlayerPage({ item, episode, onBack }: PlayerPageProps): ReactNod
   const showUi = controls || panel !== null;
 
   return (
-    <main className={`kj-player ${showUi ? 'kj-player--show' : ''}`}>
+    <main ref={playerRef} className={`kj-player ${showUi ? 'kj-player--show' : ''}`}>
       <h1 className="kj-visually-hidden">正在播放：{full.title} 第 {currentNo} 集</h1>
 
       {/* ArtPlayer 真实解码层：隐藏默认 UI，仅提供画面 */}
@@ -378,6 +385,9 @@ export function PlayerPage({ item, episode, onBack }: PlayerPageProps): ReactNod
             <ArrowLeft size={22} />
           </button>
           <span className="kj-player__top-title">{full.title} · 第 {currentNo} 集</span>
+          <button type="button" className="kj-player__btn" onClick={toggleFullscreen} aria-label="横屏播放">
+            <RotateCw size={20} />
+          </button>
           <button type="button" className="kj-player__btn" onClick={() => setPanel('settings')} aria-label="播放设置">
             <Settings2 size={20} />
           </button>
@@ -440,7 +450,7 @@ export function PlayerPage({ item, episode, onBack }: PlayerPageProps): ReactNod
               onClick={() => setPanel('subtitles')}
               aria-label="字幕"
             ><Subtitles size={20} /></button>
-            <button type="button" className="kj-player__btn" onClick={toggleFullscreen} aria-label="全屏"><Maximize2 size={19} /></button>
+            <button type="button" className="kj-player__btn" onClick={toggleFullscreen} aria-label="横屏播放"><RotateCw size={19} /></button>
           </div>
         </div>
       </div>

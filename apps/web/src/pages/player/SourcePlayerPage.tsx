@@ -5,9 +5,10 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import Artplayer from 'artplayer';
 import Hls from 'hls.js';
-import { ArrowLeft, CircleAlert } from 'lucide-react';
+import { ArrowLeft, CircleAlert, RotateCw } from 'lucide-react';
 import { api } from '@/api/client';
 import type { Source } from '@/api/types';
+import { enterLandscapeFullscreen, exitLandscapeFullscreen, isFullscreen } from './fullscreen';
 import './player.css';
 import './source-player.css';
 
@@ -19,8 +20,18 @@ export interface SourcePlayerPageProps {
 /** 外部源播放页：仅处理用户自配的 m3u8 地址，不做内容发现与推荐。 */
 export function SourcePlayerPage({ source, onBack }: SourcePlayerPageProps): ReactNode {
   const mountRef = useRef<HTMLDivElement>(null);
+  const playerRef = useRef<HTMLElement>(null);
   const [error, setError] = useState<string | null>(null);
   const [url, setUrl] = useState<string | null>(null);
+
+  const toggleFullscreen = () => {
+    if (isFullscreen()) {
+      void exitLandscapeFullscreen();
+      return;
+    }
+    // 全屏整个播放器容器，保证顶部横屏按钮在全屏后仍可见可点
+    if (playerRef.current) void enterLandscapeFullscreen(playerRef.current);
+  };
 
   // 先经后端读取源元数据（协议白名单在后端校验），失败给出明确提示
   useEffect(() => {
@@ -81,12 +92,15 @@ export function SourcePlayerPage({ source, onBack }: SourcePlayerPageProps): Rea
   }, [url]);
 
   return (
-    <main className="kj-player kj-source-player">
+    <main ref={playerRef} className="kj-player kj-source-player">
       <header className="kj-source-player__top">
         <button type="button" className="kj-player__btn" onClick={onBack} aria-label="返回">
           <ArrowLeft size={22} />
         </button>
         <span className="kj-player__top-title">{source.title}</span>
+        <button type="button" className="kj-player__btn kj-source-player__fs" onClick={toggleFullscreen} aria-label="横屏播放">
+          <RotateCw size={20} />
+        </button>
       </header>
       <div className="kj-player__art kj-source-player__stage" ref={mountRef} />
       {error && (

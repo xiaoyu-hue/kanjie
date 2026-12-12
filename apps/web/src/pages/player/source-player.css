@@ -24,6 +24,10 @@
   color: #fff;
 }
 
+.kj-source-player__fs {
+  margin-left: auto;
+}
+
 .kj-source-player__stage {
   position: absolute;
   inset: 0;
