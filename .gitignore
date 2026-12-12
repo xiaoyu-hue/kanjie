@@ -14,3 +14,6 @@ npm-debug.log*
 data/media/
 data/*.settings.json
 .cloudstudio
+
+# 部署指南属于个人操作记录，不入库
+docs/10-Render免费部署指南.md
