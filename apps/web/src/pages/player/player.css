@@ -114,7 +114,11 @@
   display: flex;
   align-items: center;
   gap: var(--kj-space-2);
-  padding: calc(var(--kj-space-3) + env(safe-area-inset-top, 0px)) var(--kj-space-3) var(--kj-space-6);
+  /* 四向安全区：横屏时灵动岛/刘海在左右两侧，避免控件被遮挡 */
+  padding: calc(var(--kj-space-3) + env(safe-area-inset-top, 0px))
+    calc(var(--kj-space-3) + env(safe-area-inset-right, 0px))
+    var(--kj-space-6)
+    calc(var(--kj-space-3) + env(safe-area-inset-left, 0px));
   background: linear-gradient(to bottom, oklch(0 0 0 / 0.65), transparent);
 }
 
@@ -130,7 +134,10 @@
 
 .kj-player__bottom {
   bottom: 0;
-  padding: var(--kj-space-6) var(--kj-space-3) calc(var(--kj-space-3) + env(safe-area-inset-bottom, 0px));
+  padding: var(--kj-space-6)
+    calc(var(--kj-space-3) + env(safe-area-inset-right, 0px))
+    calc(var(--kj-space-3) + env(safe-area-inset-bottom, 0px))
+    calc(var(--kj-space-3) + env(safe-area-inset-left, 0px));
   background: linear-gradient(to top, oklch(0 0 0 / 0.75), transparent);
 }
 
@@ -501,7 +508,8 @@
   border-radius: var(--kj-radius-sm);
   background: oklch(1 0 0 / 0.06);
   color: var(--kj-text);
-  font-size: 0.9375rem;
+  /* 16px：避免 iOS 聚焦时放大页面 */
+  font-size: 16px;
   font-variant-numeric: tabular-nums;
   text-align: center;
 }
@@ -510,6 +518,25 @@
 .kj-player__intro-controls input:focus-visible {
   outline: 2px solid var(--kj-accent);
   outline-offset: 1px;
+}
+
+/* ---------- 横屏矮屏：手机转横向后高度很有限，把控制栏占用的高度还给画面 ---------- */
+@media (orientation: landscape) and (max-height: 500px) {
+  .kj-player__top {
+    padding-top: calc(var(--kj-space-1) + env(safe-area-inset-top, 0px));
+    padding-bottom: var(--kj-space-2);
+  }
+  .kj-player__bottom {
+    padding-top: var(--kj-space-2);
+    padding-bottom: calc(var(--kj-space-1) + env(safe-area-inset-bottom, 0px));
+  }
+  /* 片名上移量收紧，避免和中央播放键挤在一起 */
+  .kj-player__screen { padding-top: 20%; }
+  .kj-player__screen-title { font-size: clamp(1.125rem, 4vw, 1.75rem); }
+  /* 选集面板在横屏下更高，避免内容区过窄 */
+  .kj-player__sheet { max-height: 88vh; }
+  /* HUD 在矮屏下缩小，避免盖住画面主体 */
+  .kj-player__hud { width: min(180px, 40vw); padding: var(--kj-space-3); }
 }
 
 @media (prefers-reduced-motion: reduce) {

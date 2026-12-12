@@ -11,6 +11,9 @@
   inset: 0 0 auto;
   z-index: 40;
   padding-top: env(safe-area-inset-top, 0px);
+  /* 横屏时左右避让刘海/灵动岛；竖屏为 0 不影响原布局 */
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
 }
 
 .kj-header__inner {

@@ -19,7 +19,11 @@
   display: flex;
   align-items: center;
   gap: var(--kj-space-3);
-  padding: calc(env(safe-area-inset-top, 0px) + 12px) var(--kj-space-4) 12px;
+  /* 四向安全区：横屏时避开灵动岛/刘海 */
+  padding: calc(env(safe-area-inset-top, 0px) + 12px)
+    calc(var(--kj-space-4) + env(safe-area-inset-right, 0px))
+    12px
+    calc(var(--kj-space-4) + env(safe-area-inset-left, 0px));
   background: linear-gradient(180deg, oklch(0 0 0 / 0.75), transparent);
   color: #fff;
 }
@@ -35,8 +39,8 @@
 
 .kj-source-player__error {
   position: absolute;
-  left: var(--kj-space-4);
-  right: var(--kj-space-4);
+  left: calc(var(--kj-space-4) + env(safe-area-inset-left, 0px));
+  right: calc(var(--kj-space-4) + env(safe-area-inset-right, 0px));
   top: 50%;
   transform: translateY(-50%);
   z-index: 20;
@@ -59,4 +63,12 @@
 
 .kj-source-player__error p {
   margin: 0;
+}
+
+/* 横屏矮屏：顶栏收紧，把高度还给画面 */
+@media (orientation: landscape) and (max-height: 500px) {
+  .kj-source-player__top {
+    padding-top: calc(env(safe-area-inset-top, 0px) + 4px);
+    padding-bottom: 4px;
+  }
 }
